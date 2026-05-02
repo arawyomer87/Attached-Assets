@@ -112,7 +112,7 @@ export default function TeacherPortal() {
 
   const generateMutation = useGenerateStory({
     mutation: {
-      onSuccess: async (data) => {
+      onSuccess: (data) => {
         setPreviewStory(data);
         setSceneImageUrls({});
         toast({
@@ -120,22 +120,27 @@ export default function TeacherPortal() {
           description: tr("teacher.generatedDesc"),
         });
 
-        setIsSavingToDB(true);
-        try {
-          const storyWithImages = await loadSceneImages(data);
-          setPreviewStory(storyWithImages);
+        // Load images and save in the background — never block the Share button
+        (async () => {
+          setIsSavingToDB(true);
           try {
-            await saveLessonMutation.mutateAsync({ data: storyWithImages });
-          } catch {
-            toast({
-              variant: "destructive",
-              title: "تعذّر الحفظ",
-              description: "تم توليد القصة لكن فشل حفظها في قاعدة البيانات. يمكنك مشاركتها الآن أو المحاولة لاحقاً.",
-            });
+            const storyWithImages = await loadSceneImages(data);
+            setPreviewStory(storyWithImages);
+            try {
+              await saveLessonMutation.mutateAsync({ data: storyWithImages });
+            } catch {
+              toast({
+                variant: "destructive",
+                title: language === "ar" ? "تعذّر الحفظ" : "Save failed",
+                description: language === "ar"
+                  ? "تم توليد القصة لكن فشل حفظها. يمكنك مشاركتها الآن."
+                  : "Story generated but couldn't be saved. You can still share it.",
+              });
+            }
+          } finally {
+            setIsSavingToDB(false);
           }
-        } finally {
-          setIsSavingToDB(false);
-        }
+        })();
       },
       onError: () => {
         toast({
@@ -165,8 +170,17 @@ export default function TeacherPortal() {
   };
 
   const handleShare = (story: LessonRecord | GeneratedStory) => {
+    // Strip base64 imageUrls from scenes before writing to localStorage
+    // (student page regenerates images on demand; base64 blobs exceed quota)
+    const scenesWithoutImages = story.scenes.map((s) => ({
+      ...s,
+      imageUrl: undefined,
+      successScene: s.successScene ? { ...s.successScene, imageUrl: undefined } : s.successScene,
+      correctiveScene: s.correctiveScene ? { ...s.correctiveScene, imageUrl: undefined } : s.correctiveScene,
+    }));
     const persisted: PersistedStory = {
       ...story,
+      scenes: scenesWithoutImages,
       id: "id" in story ? story.id : crypto.randomUUID(),
       createdAt: "createdAt" in story ? story.createdAt : new Date().toISOString(),
     };
@@ -286,7 +300,6 @@ export default function TeacherPortal() {
                     </Button>
                     <Button
                       onClick={() => handleShare(previewStory)}
-                      disabled={isSavingToDB}
                       className="gap-2"
                     >
                       <Share2 className="w-4 h-4" />
