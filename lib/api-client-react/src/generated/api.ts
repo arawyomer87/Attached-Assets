@@ -17,10 +17,12 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  DeleteLessonResponse,
   ErrorResponse,
   GenerateStoryBody,
   GeneratedStory,
   HealthStatus,
+  LessonRecord,
   SceneImageBody,
   SceneImageResponse,
 } from "./api.schemas";
@@ -282,4 +284,252 @@ export const useGenerateSceneImage = <
   TContext
 > => {
   return useMutation(getGenerateSceneImageMutationOptions(options));
+};
+
+/**
+ * Returns all lessons saved by the teacher, sorted by creation date descending.
+ * @summary List all saved lessons
+ */
+export const getListLessonsUrl = () => {
+  return `/api/stories`;
+};
+
+export const listLessons = async (
+  options?: RequestInit,
+): Promise<LessonRecord[]> => {
+  return customFetch<LessonRecord[]>(getListLessonsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListLessonsQueryKey = () => {
+  return [`/api/stories`] as const;
+};
+
+export const getListLessonsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listLessons>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listLessons>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListLessonsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listLessons>>> = ({
+    signal,
+  }) => listLessons({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listLessons>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListLessonsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listLessons>>
+>;
+export type ListLessonsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List all saved lessons
+ */
+
+export function useListLessons<
+  TData = Awaited<ReturnType<typeof listLessons>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listLessons>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListLessonsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Persists a generated story as a lesson record in the database.
+ * @summary Save a generated lesson to the database
+ */
+export const getSaveLessonUrl = () => {
+  return `/api/stories`;
+};
+
+export const saveLesson = async (
+  generatedStory: GeneratedStory,
+  options?: RequestInit,
+): Promise<LessonRecord> => {
+  return customFetch<LessonRecord>(getSaveLessonUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generatedStory),
+  });
+};
+
+export const getSaveLessonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveLesson>>,
+    TError,
+    { data: BodyType<GeneratedStory> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveLesson>>,
+  TError,
+  { data: BodyType<GeneratedStory> },
+  TContext
+> => {
+  const mutationKey = ["saveLesson"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveLesson>>,
+    { data: BodyType<GeneratedStory> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return saveLesson(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveLessonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveLesson>>
+>;
+export type SaveLessonMutationBody = BodyType<GeneratedStory>;
+export type SaveLessonMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Save a generated lesson to the database
+ */
+export const useSaveLesson = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveLesson>>,
+    TError,
+    { data: BodyType<GeneratedStory> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveLesson>>,
+  TError,
+  { data: BodyType<GeneratedStory> },
+  TContext
+> => {
+  return useMutation(getSaveLessonMutationOptions(options));
+};
+
+/**
+ * Removes a lesson record from the database by its UUID.
+ * @summary Delete a lesson by ID
+ */
+export const getDeleteLessonUrl = (id: string) => {
+  return `/api/stories/${id}`;
+};
+
+export const deleteLesson = async (
+  id: string,
+  options?: RequestInit,
+): Promise<DeleteLessonResponse> => {
+  return customFetch<DeleteLessonResponse>(getDeleteLessonUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteLessonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLesson>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteLesson>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteLesson"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteLesson>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteLesson(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteLessonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteLesson>>
+>;
+
+export type DeleteLessonMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a lesson by ID
+ */
+export const useDeleteLesson = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLesson>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteLesson>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteLessonMutationOptions(options));
 };

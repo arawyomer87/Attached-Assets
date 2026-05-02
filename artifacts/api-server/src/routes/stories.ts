@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { generateImageBuffer } from "@workspace/integrations-openai-ai-server/image";
+import { db, lessonsTable } from "@workspace/db";
+import { desc, eq } from "drizzle-orm";
 
 const router = Router();
 
@@ -268,7 +270,10 @@ async function attachFollowupImages(scenes: SceneData[], storyType: string): Pro
   await Promise.all(tasks);
 }
 
-async function generateStory(req: { body: Record<string, string> }, res: { json: (data: unknown) => void }) {
+async function generateStory(
+  req: { body: Record<string, string> },
+  res: { json: (data: unknown) => void },
+) {
   const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
 
   try {
@@ -386,7 +391,10 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
 
 async function generateSceneImage(
   req: { body: Record<string, string> },
-  res: { json: (data: unknown) => void; status: (code: number) => { json: (data: unknown) => void } },
+  res: {
+    json: (data: unknown) => void;
+    status: (code: number) => { json: (data: unknown) => void };
+  },
 ) {
   const { sceneDescription, storyType, dialogue } = req.body;
 
@@ -400,6 +408,8 @@ async function generateSceneImage(
     res.json({ imageUrl: PLACEHOLDER_IMAGE_URL });
   }
 }
+
+// ── Story generation endpoints ──────────────────────────────────────────────
 
 // Primary endpoint as per OpenAPI spec
 router.post("/stories/generate", async (req, res) => {
@@ -429,6 +439,99 @@ router.post("/generate-story", async (req, res) => {
     return;
   }
   await generateStory(req, res);
+});
+
+// ── Lesson persistence endpoints ────────────────────────────────────────────
+
+// GET /stories — list all saved lessons, newest first
+router.get("/stories", async (_req, res) => {
+  try {
+    const lessons = await db
+      .select()
+      .from(lessonsTable)
+      .orderBy(desc(lessonsTable.createdAt));
+
+    // Reshape DB row → LessonRecord (matches GeneratedStory shape + id + createdAt)
+    const records = lessons.map((row) => ({
+      id: row.id,
+      storyTitle: row.storyTitle,
+      storySummary: row.storySummary,
+      storyType: row.storyType,
+      subject: row.subject,
+      gradeLevel: row.gradeLevel,
+      scenes: row.scenes,
+      isFallback: row.isFallback,
+      createdAt: row.createdAt.toISOString(),
+    }));
+
+    res.json(records);
+  } catch (err) {
+    console.error("Failed to list lessons:", err);
+    res.status(500).json({ error: "فشل تحميل القصص" });
+  }
+});
+
+// POST /stories — persist a generated story
+router.post("/stories", async (req, res) => {
+  const { storyTitle, storySummary, storyType, subject, gradeLevel, scenes, isFallback } =
+    req.body;
+
+  if (!storyTitle || !storySummary || !storyType || !subject || !gradeLevel || !scenes) {
+    res.status(400).json({ error: "بيانات القصة غير مكتملة" });
+    return;
+  }
+
+  try {
+    const [inserted] = await db
+      .insert(lessonsTable)
+      .values({
+        storyTitle,
+        storySummary,
+        storyType,
+        subject,
+        gradeLevel,
+        scenes,
+        isFallback: isFallback ?? false,
+      })
+      .returning();
+
+    res.status(201).json({
+      id: inserted.id,
+      storyTitle: inserted.storyTitle,
+      storySummary: inserted.storySummary,
+      storyType: inserted.storyType,
+      subject: inserted.subject,
+      gradeLevel: inserted.gradeLevel,
+      scenes: inserted.scenes,
+      isFallback: inserted.isFallback,
+      createdAt: inserted.createdAt.toISOString(),
+    });
+  } catch (err) {
+    console.error("Failed to save lesson:", err);
+    res.status(500).json({ error: "فشل حفظ القصة" });
+  }
+});
+
+// DELETE /stories/:id — remove a lesson by UUID
+router.delete("/stories/:id", async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const deleted = await db
+      .delete(lessonsTable)
+      .where(eq(lessonsTable.id, id))
+      .returning({ id: lessonsTable.id });
+
+    if (deleted.length === 0) {
+      res.status(404).json({ error: "القصة غير موجودة" });
+      return;
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Failed to delete lesson:", err);
+    res.status(500).json({ error: "فشل حذف القصة" });
+  }
 });
 
 export default router;

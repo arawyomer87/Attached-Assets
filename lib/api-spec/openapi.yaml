@@ -79,6 +79,85 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /stories:
+    get:
+      operationId: listLessons
+      tags: [stories]
+      summary: List all saved lessons
+      description: Returns all lessons saved by the teacher, sorted by creation date descending.
+      responses:
+        "200":
+          description: List of saved lessons
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LessonRecord"
+        "500":
+          description: Database error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      operationId: saveLesson
+      tags: [stories]
+      summary: Save a generated lesson to the database
+      description: Persists a generated story as a lesson record in the database.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeneratedStory"
+      responses:
+        "201":
+          description: Saved lesson record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LessonRecord"
+        "500":
+          description: Database error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stories/{id}:
+    delete:
+      operationId: deleteLesson
+      tags: [stories]
+      summary: Delete a lesson by ID
+      description: Removes a lesson record from the database by its UUID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lesson deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteLessonResponse"
+        "404":
+          description: Lesson not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Database error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -96,6 +175,14 @@ components:
           type: string
       required:
         - error
+
+    DeleteLessonResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
 
     GenerateStoryBody:
       type: object
@@ -264,6 +351,22 @@ components:
         - gradeLevel
         - scenes
         - isFallback
+
+    LessonRecord:
+      allOf:
+        - $ref: "#/components/schemas/GeneratedStory"
+        - type: object
+          properties:
+            id:
+              type: string
+              description: UUID of the saved lesson
+            createdAt:
+              type: string
+              format: date-time
+              description: When the lesson was saved
+          required:
+            - id
+            - createdAt
 
     SceneImageBody:
       type: object

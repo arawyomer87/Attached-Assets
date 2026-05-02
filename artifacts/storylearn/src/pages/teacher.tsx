@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2,
+  Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,11 +25,19 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { useGenerateStory } from "@workspace/api-client-react";
-import { generateSceneImage } from "@workspace/api-client-react";
-import { getStories, saveStory, setActiveStory, type PersistedStory } from "@/lib/store";
+import {
+  useGenerateStory,
+  useSaveLesson,
+  useListLessons,
+  useDeleteLesson,
+  generateSceneImage,
+  getListLessonsQueryKey,
+} from "@workspace/api-client-react";
+import type { LessonRecord, GeneratedStory, StoryScene } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { setActiveStory } from "@/lib/store";
+import type { PersistedStory } from "@/lib/store";
 import ScoreboardTable from "./scoreboard";
-import type { StoryScene } from "@workspace/api-client-react";
 
 const storyFormSchema = z.object({
   subject: z.string().min(2, "يرجى إدخال المادة"),
@@ -42,50 +50,76 @@ const storyFormSchema = z.object({
 type StoryFormValues = z.infer<typeof storyFormSchema>;
 
 export default function TeacherPortal() {
-  const [stories, setStories] = useState<PersistedStory[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [previewStory, setPreviewStory] = useState<PersistedStory | null>(null);
+  const [previewStory, setPreviewStory] = useState<GeneratedStory | null>(null);
   const [sceneImageUrls, setSceneImageUrls] = useState<Record<number, string | null>>({});
+  const [isSavingToDB, setIsSavingToDB] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    setStories(getStories());
-  }, []);
+  const { data: lessons = [], isLoading: isLoadingLessons } = useListLessons();
 
-  const loadSceneImages = useCallback(async (scenes: StoryScene[], storyType: string, savedStory: PersistedStory) => {
-    scenes.forEach(async (scene, idx) => {
-      try {
-        const result = await generateSceneImage({
-          sceneDescription: scene.description,
-          storyType,
-        });
-        setSceneImageUrls((prev) => ({ ...prev, [idx]: result.imageUrl }));
-        savedStory.scenes[idx].imageUrl = result.imageUrl;
-        const allStories = getStories();
-        const storyIdx = allStories.findIndex((s) => s.id === savedStory.id);
-        if (storyIdx !== -1) {
-          allStories[storyIdx].scenes[idx].imageUrl = result.imageUrl;
-          localStorage.setItem("storylearn_stories", JSON.stringify(allStories));
+  const saveLessonMutation = useSaveLesson({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListLessonsQueryKey() });
+      },
+    },
+  });
+
+  const deleteLessonMutation = useDeleteLesson({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListLessonsQueryKey() });
+        toast({ title: "تم الحذف", description: "تم حذف القصة بنجاح" });
+      },
+      onError: () => {
+        toast({ variant: "destructive", title: "خطأ", description: "فشل حذف القصة" });
+      },
+    },
+  });
+
+  const loadSceneImages = useCallback(async (story: GeneratedStory): Promise<GeneratedStory> => {
+    const updatedScenes: StoryScene[] = story.scenes.map((s) => ({ ...s }));
+
+    await Promise.all(
+      story.scenes.map(async (scene, idx) => {
+        try {
+          const result = await generateSceneImage({
+            sceneDescription: scene.description,
+            storyType: story.storyType,
+            dialogue: scene.dialogue,
+          });
+          updatedScenes[idx] = { ...updatedScenes[idx], imageUrl: result.imageUrl };
+          setSceneImageUrls((prev) => ({ ...prev, [idx]: result.imageUrl }));
+        } catch {
+          setSceneImageUrls((prev) => ({ ...prev, [idx]: null }));
         }
-      } catch {
-        setSceneImageUrls((prev) => ({ ...prev, [idx]: null }));
-      }
-    });
+      }),
+    );
+
+    return { ...story, scenes: updatedScenes };
   }, []);
 
   const generateMutation = useGenerateStory({
     mutation: {
-      onSuccess: (data) => {
-        const saved = saveStory(data);
-        setStories(getStories());
-        setPreviewStory(saved);
+      onSuccess: async (data) => {
+        setPreviewStory(data);
         setSceneImageUrls({});
         toast({
           title: "تم الإنشاء بنجاح",
           description: "تم توليد القصة التفاعلية. جاري تحميل الصور...",
         });
-        loadSceneImages(data.scenes, data.storyType, saved);
+
+        setIsSavingToDB(true);
+        try {
+          const storyWithImages = await loadSceneImages(data);
+          setPreviewStory(storyWithImages);
+          await saveLessonMutation.mutateAsync({ data: storyWithImages });
+        } finally {
+          setIsSavingToDB(false);
+        }
       },
       onError: () => {
         toast({
@@ -112,11 +146,22 @@ export default function TeacherPortal() {
     generateMutation.mutate({ data });
   };
 
-  const handleShare = (story: PersistedStory) => {
-    setActiveStory(story);
+  const handleShare = (story: LessonRecord | GeneratedStory) => {
+    const persisted: PersistedStory = {
+      ...story,
+      id: "id" in story ? story.id : crypto.randomUUID(),
+      createdAt: "createdAt" in story ? story.createdAt : new Date().toISOString(),
+    };
+    setActiveStory(persisted);
     setIsDialogOpen(false);
     setLocation("/student");
   };
+
+  const handleDelete = (id: string) => {
+    deleteLessonMutation.mutate({ id });
+  };
+
+  const isPending = generateMutation.isPending || isSavingToDB;
 
   return (
     <div className="min-h-[100dvh] bg-background">
@@ -211,11 +256,21 @@ export default function TeacherPortal() {
                       })}
                     </div>
                   </div>
+                  {isSavingToDB && (
+                    <p className="text-sm text-muted-foreground text-center flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      جاري حفظ القصة في قاعدة البيانات...
+                    </p>
+                  )}
                   <div className="flex justify-end gap-3">
                     <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                       إغلاق
                     </Button>
-                    <Button onClick={() => handleShare(previewStory)} className="gap-2">
+                    <Button
+                      onClick={() => handleShare(previewStory)}
+                      disabled={isSavingToDB}
+                      className="gap-2"
+                    >
                       <Share2 className="w-4 h-4" />
                       مشاركة مع الطلاب
                     </Button>
@@ -350,17 +405,15 @@ export default function TeacherPortal() {
                     <div className="pt-4 flex justify-end">
                       <Button
                         type="submit"
-                        disabled={generateMutation.isPending}
+                        disabled={isPending}
                         className="gap-2 w-full md:w-auto"
                       >
-                        {generateMutation.isPending ? (
+                        {isPending ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
                           <Sparkles className="w-4 h-4" />
                         )}
-                        {generateMutation.isPending
-                          ? "جاري التوليد..."
-                          : "توليد القصة التفاعلية"}
+                        {isPending ? "جاري التوليد..." : "توليد القصة التفاعلية"}
                       </Button>
                     </div>
                   </form>
@@ -389,7 +442,25 @@ export default function TeacherPortal() {
           </TabsList>
 
           <TabsContent value="stories" className="mt-0">
-            {stories.length === 0 ? (
+            {isLoadingLessons ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="overflow-hidden">
+                    <CardHeader className="pb-4 border-b">
+                      <Skeleton className="h-5 w-24 mb-2" />
+                      <Skeleton className="h-6 w-full mb-2" />
+                      <Skeleton className="h-4 w-3/4" />
+                    </CardHeader>
+                    <CardContent className="py-4">
+                      <Skeleton className="h-5 w-32" />
+                    </CardContent>
+                    <CardFooter className="border-t bg-muted/10 pt-4 pb-4 px-4">
+                      <Skeleton className="h-9 w-full" />
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            ) : lessons.length === 0 ? (
               <div className="text-center py-20 bg-background rounded-xl border border-dashed border-muted-foreground/30">
                 <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
                 <h3 className="text-xl font-medium text-muted-foreground mb-2">
@@ -401,9 +472,9 @@ export default function TeacherPortal() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {stories.map((story, i) => (
+                {lessons.map((story) => (
                   <Card
-                    key={i}
+                    key={story.id}
                     className="hover:shadow-md transition-shadow flex flex-col overflow-hidden group"
                   >
                     <CardHeader className="bg-primary/5 pb-4 border-b">
@@ -414,9 +485,21 @@ export default function TeacherPortal() {
                         >
                           {story.storyType}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(story.createdAt).toLocaleDateString("ar-SA")}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(story.createdAt).toLocaleDateString("ar-SA")}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDelete(story.id)}
+                            disabled={deleteLessonMutation.isPending}
+                            title="حذف القصة"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </div>
                       <CardTitle className="text-xl line-clamp-1 text-primary">
                         {story.storyTitle}

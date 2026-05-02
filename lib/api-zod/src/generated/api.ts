@@ -151,3 +151,205 @@ export const GenerateSceneImageResponse = zod.object({
     .string()
     .describe("Base64 data URL of the generated comic panel image"),
 });
+
+/**
+ * Returns all lessons saved by the teacher, sorted by creation date descending.
+ * @summary List all saved lessons
+ */
+export const ListLessonsResponseItem = zod
+  .object({
+    storyTitle: zod.string(),
+    storySummary: zod.string(),
+    storyType: zod.string(),
+    subject: zod.string(),
+    gradeLevel: zod.string(),
+    scenes: zod.array(
+      zod.object({
+        title: zod.string(),
+        description: zod.string(),
+        dialogue: zod.string(),
+        question: zod.string(),
+        choices: zod.array(
+          zod.object({
+            id: zod.string(),
+            text: zod.string(),
+          }),
+        ),
+        correctChoice: zod.string(),
+        correctResponse: zod.string(),
+        wrongResponse: zod.string(),
+        hint: zod.string(),
+        conceptTested: zod.string(),
+        imageUrl: zod
+          .string()
+          .optional()
+          .describe("Base64 data URL of the AI-generated comic panel image"),
+        successScene: zod
+          .object({
+            title: zod.string(),
+            narrativeText: zod
+              .string()
+              .describe(
+                "Story narration that celebrates and reinforces the concept",
+              ),
+            imagePrompt: zod
+              .string()
+              .describe("Prompt used to generate the success scene image"),
+            imageUrl: zod
+              .string()
+              .optional()
+              .describe(
+                "Base64 data URL of the AI-generated success scene image",
+              ),
+          })
+          .describe("Short follow-up scene shown after a correct answer"),
+        correctiveScene: zod
+          .object({
+            title: zod.string(),
+            narrativeText: zod
+              .string()
+              .describe("Story narration that gently explains the concept"),
+            imagePrompt: zod
+              .string()
+              .describe("Prompt used to generate the corrective scene image"),
+            followUpQuestion: zod
+              .string()
+              .describe("A simpler check question testing the same concept"),
+            followUpChoices: zod.array(
+              zod.object({
+                id: zod.string(),
+                text: zod.string(),
+              }),
+            ),
+            followUpCorrectChoice: zod.string(),
+            followUpCorrectResponse: zod
+              .string()
+              .describe(
+                "Warm response when the student gets the follow-up right",
+              ),
+            imageUrl: zod
+              .string()
+              .optional()
+              .describe(
+                "Base64 data URL of the AI-generated corrective scene image",
+              ),
+          })
+          .describe(
+            "Follow-up scene shown after a wrong answer with a check question",
+          ),
+      }),
+    ),
+    isFallback: zod
+      .boolean()
+      .describe("True if the AI generation failed and fallback data was used"),
+  })
+  .and(
+    zod.object({
+      id: zod.string().describe("UUID of the saved lesson"),
+      createdAt: zod.coerce.date().describe("When the lesson was saved"),
+    }),
+  );
+export const ListLessonsResponse = zod.array(ListLessonsResponseItem);
+
+/**
+ * Persists a generated story as a lesson record in the database.
+ * @summary Save a generated lesson to the database
+ */
+export const SaveLessonBody = zod.object({
+  storyTitle: zod.string(),
+  storySummary: zod.string(),
+  storyType: zod.string(),
+  subject: zod.string(),
+  gradeLevel: zod.string(),
+  scenes: zod.array(
+    zod.object({
+      title: zod.string(),
+      description: zod.string(),
+      dialogue: zod.string(),
+      question: zod.string(),
+      choices: zod.array(
+        zod.object({
+          id: zod.string(),
+          text: zod.string(),
+        }),
+      ),
+      correctChoice: zod.string(),
+      correctResponse: zod.string(),
+      wrongResponse: zod.string(),
+      hint: zod.string(),
+      conceptTested: zod.string(),
+      imageUrl: zod
+        .string()
+        .optional()
+        .describe("Base64 data URL of the AI-generated comic panel image"),
+      successScene: zod
+        .object({
+          title: zod.string(),
+          narrativeText: zod
+            .string()
+            .describe(
+              "Story narration that celebrates and reinforces the concept",
+            ),
+          imagePrompt: zod
+            .string()
+            .describe("Prompt used to generate the success scene image"),
+          imageUrl: zod
+            .string()
+            .optional()
+            .describe(
+              "Base64 data URL of the AI-generated success scene image",
+            ),
+        })
+        .describe("Short follow-up scene shown after a correct answer"),
+      correctiveScene: zod
+        .object({
+          title: zod.string(),
+          narrativeText: zod
+            .string()
+            .describe("Story narration that gently explains the concept"),
+          imagePrompt: zod
+            .string()
+            .describe("Prompt used to generate the corrective scene image"),
+          followUpQuestion: zod
+            .string()
+            .describe("A simpler check question testing the same concept"),
+          followUpChoices: zod.array(
+            zod.object({
+              id: zod.string(),
+              text: zod.string(),
+            }),
+          ),
+          followUpCorrectChoice: zod.string(),
+          followUpCorrectResponse: zod
+            .string()
+            .describe(
+              "Warm response when the student gets the follow-up right",
+            ),
+          imageUrl: zod
+            .string()
+            .optional()
+            .describe(
+              "Base64 data URL of the AI-generated corrective scene image",
+            ),
+        })
+        .describe(
+          "Follow-up scene shown after a wrong answer with a check question",
+        ),
+    }),
+  ),
+  isFallback: zod
+    .boolean()
+    .describe("True if the AI generation failed and fallback data was used"),
+});
+
+/**
+ * Removes a lesson record from the database by its UUID.
+ * @summary Delete a lesson by ID
+ */
+export const DeleteLessonParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const DeleteLessonResponse = zod.object({
+  success: zod.boolean(),
+});

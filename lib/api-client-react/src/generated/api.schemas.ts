@@ -13,6 +13,10 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface DeleteLessonResponse {
+  success: boolean;
+}
+
 /**
  * The genre of the story
  */
@@ -105,6 +109,13 @@ export interface GeneratedStory {
   /** True if the AI generation failed and fallback data was used */
   isFallback: boolean;
 }
+
+export type LessonRecord = GeneratedStory & {
+  /** UUID of the saved lesson */
+  id: string;
+  /** When the lesson was saved */
+  createdAt: string;
+};
 
 export interface SceneImageBody {
   /** The scene description to generate an image for */
