@@ -88,26 +88,44 @@ export default function TeacherPortal() {
     },
   });
 
-  const loadSceneImages = useCallback(async (story: GeneratedStory): Promise<GeneratedStory> => {
-    const updatedScenes: StoryScene[] = story.scenes.map((s) => ({ ...s }));
+  // Strip all base64 imageUrls before sending to DB — images are large blobs
+  // that the student page regenerates on demand, so we never need to persist them.
+  const stripImagesFromStory = useCallback((story: GeneratedStory): GeneratedStory => ({
+    ...story,
+    scenes: story.scenes.map((s) => ({
+      ...s,
+      imageUrl: undefined,
+      successScene: s.successScene ? { ...s.successScene, imageUrl: undefined } : s.successScene,
+      correctiveScene: s.correctiveScene
+        ? { ...s.correctiveScene, imageUrl: undefined }
+        : s.correctiveScene,
+    })),
+  }), []);
 
-    await Promise.all(
-      story.scenes.map(async (scene, idx) => {
-        try {
-          const result = await generateSceneImage({
-            sceneDescription: scene.description,
-            storyType: story.storyType,
-            dialogue: scene.dialogue,
-          });
-          updatedScenes[idx] = { ...updatedScenes[idx], imageUrl: result.imageUrl };
-          setSceneImageUrls((prev) => ({ ...prev, [idx]: result.imageUrl }));
-        } catch {
-          setSceneImageUrls((prev) => ({ ...prev, [idx]: null }));
-        }
-      }),
-    );
-
-    return { ...story, scenes: updatedScenes };
+  // Load scene images progressively for the preview dialog only (not persisted to DB)
+  const loadSceneImagesForPreview = useCallback((story: GeneratedStory) => {
+    story.scenes.forEach(async (scene, idx) => {
+      try {
+        const result = await generateSceneImage({
+          sceneDescription: scene.description,
+          storyType: story.storyType,
+          dialogue: scene.dialogue,
+        });
+        setSceneImageUrls((prev) => ({ ...prev, [idx]: result.imageUrl }));
+        setPreviewStory((prev) =>
+          prev
+            ? {
+                ...prev,
+                scenes: prev.scenes.map((s, i) =>
+                  i === idx ? { ...s, imageUrl: result.imageUrl } : s,
+                ),
+              }
+            : prev,
+        );
+      } catch {
+        setSceneImageUrls((prev) => ({ ...prev, [idx]: null }));
+      }
+    });
   }, []);
 
   const generateMutation = useGenerateStory({
@@ -120,27 +138,26 @@ export default function TeacherPortal() {
           description: tr("teacher.generatedDesc"),
         });
 
-        // Load images and save in the background — never block the Share button
+        // Save to DB immediately (text only, no images) — fast and reliable
         (async () => {
           setIsSavingToDB(true);
           try {
-            const storyWithImages = await loadSceneImages(data);
-            setPreviewStory(storyWithImages);
-            try {
-              await saveLessonMutation.mutateAsync({ data: storyWithImages });
-            } catch {
-              toast({
-                variant: "destructive",
-                title: language === "ar" ? "تعذّر الحفظ" : "Save failed",
-                description: language === "ar"
-                  ? "تم توليد القصة لكن فشل حفظها. يمكنك مشاركتها الآن."
-                  : "Story generated but couldn't be saved. You can still share it.",
-              });
-            }
+            await saveLessonMutation.mutateAsync({ data: stripImagesFromStory(data) });
+          } catch {
+            toast({
+              variant: "destructive",
+              title: language === "ar" ? "تعذّر الحفظ" : "Save failed",
+              description: language === "ar"
+                ? "تم توليد القصة لكن فشل حفظها. يمكنك مشاركتها الآن."
+                : "Story generated but couldn't be saved. You can still share it.",
+            });
           } finally {
             setIsSavingToDB(false);
           }
         })();
+
+        // Load images in parallel for the preview dialog only
+        loadSceneImagesForPreview(data);
       },
       onError: () => {
         toast({
