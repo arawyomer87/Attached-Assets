@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, Sparkles, BookOpen, Lightbulb, Trophy } from "lucide-react";
+import { Sparkles, BookOpen, Lightbulb, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,25 +26,22 @@ export default function StudentPortal() {
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; text: string } | null>(null);
   const [hintVisible, setHintVisible] = useState(false);
 
-  // Per-scene image state: undefined = loading, null = failed, string = loaded URL
   const [sceneImages, setSceneImages] = useState<Record<number, string | null | undefined>>({});
 
   useEffect(() => {
     const active = getActiveStory();
     if (active) {
       setStory(active);
-      // Pre-populate images from persisted data
       const initialImages: Record<number, string | null | undefined> = {};
       active.scenes.forEach((scene, idx) => {
         if (scene.imageUrl) {
           initialImages[idx] = scene.imageUrl;
         } else {
-          initialImages[idx] = undefined; // will be fetched
+          initialImages[idx] = undefined;
         }
       });
       setSceneImages(initialImages);
 
-      // Kick off image fetches for scenes that don't have one yet
       active.scenes.forEach((scene, idx) => {
         if (!scene.imageUrl) {
           generateSceneImage({
@@ -220,171 +217,224 @@ export default function StudentPortal() {
   const currentImageState = sceneImages[currentSceneIndex];
   const imageIsLoading = currentImageState === undefined;
   const imageUrl = typeof currentImageState === "string" ? currentImageState : null;
+  const totalScenes = story.scenes.length;
 
   return (
-    <div className="min-h-[100dvh] bg-[#1a1423] text-stone-100 flex flex-col">
-      <header className="p-4 flex items-center justify-between z-10 relative">
-        <h2 className="text-xl font-bold text-amber-400 drop-shadow-sm">{story.storyTitle}</h2>
-        <div className="flex items-center gap-3">
+    <div className="fixed inset-0 overflow-hidden bg-[#0d0a14] text-stone-100" dir="rtl">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentSceneIndex}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6 }}
+          className="absolute inset-0"
+        >
+          {imageIsLoading ? (
+            <div className="absolute inset-0">
+              <Skeleton className="w-full h-full rounded-none bg-white/5" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Sparkles className="w-16 h-16 text-amber-400/30 animate-pulse" />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60" />
+            </div>
+          ) : imageUrl ? (
+            <div className="absolute inset-0">
+              <img
+                src={imageUrl}
+                alt={currentScene.title}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/55" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.45)_100%)]" />
+            </div>
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-950 via-purple-950 to-[#0d0a14]">
+              <div className="absolute inset-0 flex items-center justify-center opacity-10">
+                <Sparkles className="w-48 h-48 text-amber-400" />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/50" />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      <header className="absolute top-0 left-0 right-0 z-30 px-4 pt-4 pb-3 flex items-center justify-between">
+        <h2 className="text-base font-bold text-amber-400 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] truncate max-w-[45%]">
+          {story.storyTitle}
+        </h2>
+        <div className="flex items-center gap-2">
           <Link href="/scoreboard">
-            <button className="px-3 py-1 rounded-full bg-black/30 backdrop-blur text-xs border border-white/10 flex items-center gap-1 hover:bg-black/50 transition-colors">
+            <button className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs border border-white/10 flex items-center gap-1.5 hover:bg-black/60 transition-colors shadow-lg">
               <Trophy className="w-3 h-3 text-amber-400" />
               النتائج
             </button>
           </Link>
-          <div className="px-3 py-1 rounded-full bg-black/30 backdrop-blur text-sm border border-white/10">
-            المغامر: {studentName}
+          <div className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs border border-white/10 shadow-lg">
+            {studentName}
           </div>
         </div>
       </header>
 
-      <main className="flex-grow flex flex-col max-w-3xl mx-auto w-full relative z-10">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`scene-text-${currentSceneIndex}`}
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.5, delay: 0.15 }}
+          className="absolute top-16 left-0 right-0 z-20 px-5 max-w-2xl mx-auto"
+        >
+          <h3
+            className="text-2xl font-extrabold text-amber-400 mb-2 leading-snug"
+            style={{ textShadow: "0 2px 8px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.6)" }}
+          >
+            {currentScene.title}
+          </h3>
+          <p
+            className="text-sm leading-relaxed text-stone-200 mb-3 line-clamp-3"
+            style={{ textShadow: "0 1px 6px rgba(0,0,0,0.9)" }}
+          >
+            {currentScene.description}
+          </p>
+          {currentScene.dialogue && (
+            <div className="bg-black/30 backdrop-blur-sm border border-white/10 rounded-xl px-4 py-2.5 inline-block max-w-full">
+              <p
+                className="text-sm font-medium text-amber-200 italic leading-relaxed"
+                style={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}
+              >
+                "{currentScene.dialogue}"
+              </p>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="absolute bottom-0 left-0 right-0 z-30 max-w-2xl mx-auto w-full">
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentSceneIndex}
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.5 }}
-            className="flex-grow flex flex-col"
+            key={`panel-${currentSceneIndex}`}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.45, delay: 0.1 }}
           >
-            {imageIsLoading ? (
-              <div className="w-full aspect-video rounded-t-2xl overflow-hidden relative shadow-2xl shadow-black/50 border-b-4 border-amber-500/30">
-                <Skeleton className="w-full h-full rounded-none bg-white/10" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Sparkles className="w-10 h-10 text-amber-400/40 animate-pulse" />
+            <div className="mx-3 mb-3 rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/60 bg-black/45 backdrop-blur-md">
+              <div className="px-4 pt-3 pb-1 flex items-center justify-between border-b border-white/5">
+                <span className="text-xs text-stone-400">
+                  المشهد {currentSceneIndex + 1} من {totalScenes}
+                </span>
+                <div className="flex gap-1">
+                  {Array.from({ length: totalScenes }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-1 rounded-full transition-all duration-300 ${
+                        i < currentSceneIndex
+                          ? "bg-amber-400 w-4"
+                          : i === currentSceneIndex
+                          ? "bg-amber-400/80 w-6"
+                          : "bg-white/20 w-4"
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
-            ) : imageUrl ? (
-              <div className="w-full aspect-video rounded-t-2xl overflow-hidden relative shadow-2xl shadow-black/50 border-b-4 border-amber-500/30">
-                <img
-                  src={imageUrl}
-                  alt={currentScene.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1a1423] via-transparent to-transparent" />
-              </div>
-            ) : (
-              <div className="w-full aspect-video rounded-t-2xl overflow-hidden relative shadow-2xl shadow-black/50 bg-gradient-to-br from-indigo-900 to-purple-900 border-b-4 border-amber-500/30 flex items-center justify-center">
-                <Sparkles className="w-20 h-20 text-amber-400/30" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1a1423] via-transparent to-transparent" />
-              </div>
-            )}
 
-            <div className="px-6 pb-6 pt-2 flex-grow flex flex-col">
-              <h3 className="text-3xl font-extrabold text-amber-400 mb-4">
-                {currentScene.title}
-              </h3>
-              <p className="text-lg leading-relaxed text-stone-300 mb-6">
-                {currentScene.description}
-              </p>
+              <div className="px-4 pt-3 pb-1">
+                <h4 className="text-base font-bold text-center text-white leading-snug">
+                  {currentScene.question}
+                </h4>
+              </div>
 
-              {currentScene.dialogue && (
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-4 mb-8 relative">
-                  <div className="absolute top-4 -right-2 w-4 h-4 bg-white/5 border-t border-r border-white/10 transform rotate-45" />
-                  <p className="text-xl font-medium text-amber-200 italic leading-loose">
-                    "{currentScene.dialogue}"
-                  </p>
+              <div className="px-4 pb-2 space-y-2">
+                {currentScene.choices.map((choice: StoryChoice) => {
+                  const isSelected = selectedChoiceId === choice.id;
+                  const isCorrectChoice = choice.id === currentScene.correctChoice;
+
+                  let btnState = "default";
+                  if (selectedChoiceId) {
+                    if (isSelected && isCorrectChoice) btnState = "correct";
+                    else if (isSelected && !isCorrectChoice) btnState = "wrong";
+                    else if (isCorrectChoice) btnState = "missed-correct";
+                    else btnState = "disabled";
+                  }
+
+                  return (
+                    <motion.button
+                      key={choice.id}
+                      whileHover={!selectedChoiceId ? { scale: 1.015 } : {}}
+                      whileTap={!selectedChoiceId ? { scale: 0.985 } : {}}
+                      disabled={!!selectedChoiceId}
+                      onClick={() => handleChoice(choice.id, isCorrectChoice, currentScene)}
+                      className={`w-full text-right px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                        btnState === "default"
+                          ? "bg-white/8 border-white/15 hover:border-amber-400/70 hover:bg-white/12 text-stone-100"
+                          : btnState === "correct"
+                          ? "bg-emerald-900/60 border-emerald-500 text-emerald-200"
+                          : btnState === "wrong"
+                          ? "bg-red-900/60 border-red-500 text-red-200"
+                          : btnState === "missed-correct"
+                          ? "bg-white/5 border-emerald-500/40 text-stone-400 opacity-75"
+                          : "bg-white/5 border-white/8 text-stone-500 opacity-50"
+                      }`}
+                    >
+                      {choice.text}
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              {!selectedChoiceId && currentScene.hint && (
+                <div className="px-4 pb-3">
+                  {hintVisible ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-amber-950/50 border border-amber-500/25 rounded-xl p-3 flex items-start gap-2"
+                    >
+                      <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                      <p className="text-amber-200 text-xs leading-relaxed">{currentScene.hint}</p>
+                    </motion.div>
+                  ) : (
+                    <button
+                      onClick={handleShowHint}
+                      className="w-full text-center text-amber-400/50 hover:text-amber-400 text-xs py-1.5 flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      اعرض تلميحاً
+                    </button>
+                  )}
                 </div>
               )}
 
-              <div className="mt-auto">
-                <div className="bg-black/40 border border-amber-500/20 rounded-2xl p-6 mb-4">
-                  <h4 className="text-xl font-bold mb-6 text-center text-white">
-                    {currentScene.question}
-                  </h4>
-
-                  <div className="space-y-4">
-                    {currentScene.choices.map((choice: StoryChoice) => {
-                      const isSelected = selectedChoiceId === choice.id;
-                      const isCorrectChoice = choice.id === currentScene.correctChoice;
-
-                      let btnState = "default";
-                      if (selectedChoiceId) {
-                        if (isSelected && isCorrectChoice) btnState = "correct";
-                        else if (isSelected && !isCorrectChoice) btnState = "wrong";
-                        else if (isCorrectChoice) btnState = "missed-correct";
-                        else btnState = "disabled";
-                      }
-
-                      return (
-                        <motion.button
-                          key={choice.id}
-                          whileHover={!selectedChoiceId ? { scale: 1.02 } : {}}
-                          whileTap={!selectedChoiceId ? { scale: 0.98 } : {}}
-                          disabled={!!selectedChoiceId}
-                          onClick={() => handleChoice(choice.id, isCorrectChoice, currentScene)}
-                          className={`w-full text-right p-5 rounded-xl border-2 text-lg font-medium transition-all ${
-                            btnState === "default"
-                              ? "bg-[#2d2438] border-[#3f334d] hover:border-amber-400 hover:bg-[#3f334d]"
-                              : btnState === "correct"
-                                ? "bg-emerald-900/50 border-emerald-500 text-emerald-200"
-                                : btnState === "wrong"
-                                  ? "bg-amber-900/50 border-amber-500 text-amber-200"
-                                  : btnState === "missed-correct"
-                                    ? "bg-[#2d2438] border-emerald-500/50 text-stone-400 opacity-70"
-                                    : "bg-[#2d2438] border-[#3f334d] text-stone-500 opacity-50"
-                          }`}
-                        >
-                          {choice.text}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Hint button — only shown before answering */}
-                {!selectedChoiceId && currentScene.hint && (
-                  <div className="mb-2">
-                    {hintVisible ? (
-                      <motion.div
-                        initial={{ opacity: 0, y: -8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="bg-amber-950/60 border border-amber-500/30 rounded-xl p-4 flex items-start gap-3"
-                      >
-                        <Lightbulb className="w-5 h-5 text-amber-400 mt-0.5 shrink-0" />
-                        <p className="text-amber-200 text-sm leading-relaxed">
-                          {currentScene.hint}
-                        </p>
-                      </motion.div>
-                    ) : (
-                      <button
-                        onClick={handleShowHint}
-                        className="w-full text-center text-amber-400/60 hover:text-amber-400 text-sm py-2 flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <Lightbulb className="w-4 h-4" />
-                        اعرض تلميحاً
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              {selectedChoiceId && <div className="pb-2" />}
             </div>
           </motion.div>
         </AnimatePresence>
-      </main>
+      </div>
 
       <AnimatePresence>
         {feedback && (
           <motion.div
-            initial={{ opacity: 0, y: 50 }}
+            initial={{ opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            className={`fixed bottom-0 left-0 right-0 z-50 p-6 border-t-2 shadow-2xl backdrop-blur-md ${
+            exit={{ opacity: 0, y: 30 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            className={`fixed bottom-0 left-0 right-0 z-50 px-5 py-5 border-t-2 shadow-2xl backdrop-blur-lg ${
               feedback.isCorrect
-                ? "bg-emerald-950/90 border-emerald-500"
-                : "bg-amber-950/90 border-amber-500"
+                ? "bg-emerald-950/92 border-emerald-500"
+                : "bg-red-950/92 border-red-500"
             }`}
           >
-            <div className="max-w-3xl mx-auto text-center">
+            <div className="max-w-2xl mx-auto text-center">
               <h4
-                className={`text-2xl font-bold mb-2 ${
-                  feedback.isCorrect ? "text-emerald-400" : "text-amber-400"
+                className={`text-xl font-bold mb-1 ${
+                  feedback.isCorrect ? "text-emerald-400" : "text-red-400"
                 }`}
               >
-                {feedback.isCorrect ? "أحسنت!" : "مسار جديد!"}
+                {feedback.isCorrect ? "أحسنت! 🌟" : "مسار جديد!"}
               </h4>
-              <p className="text-xl text-stone-200">{feedback.text}</p>
+              <p className="text-base text-stone-200 leading-relaxed">{feedback.text}</p>
             </div>
           </motion.div>
         )}
