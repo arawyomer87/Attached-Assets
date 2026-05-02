@@ -16,7 +16,7 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+ * Uses AI to generate a 3-scene interactive story (text only, no images) based on teacher inputs. Images are fetched separately via /stories/scene-image.
  * @summary Generate an interactive learning story
  */
 export const GenerateStoryBody = zod.object({
@@ -72,4 +72,23 @@ export const GenerateStoryResponse = zod.object({
   isFallback: zod
     .boolean()
     .describe("True if the AI generation failed and fallback data was used"),
+});
+
+/**
+ * Generates a comic-panel image for one scene. Call this per-scene after receiving the story from /stories/generate.
+ * @summary Generate an image for a single story scene
+ */
+export const GenerateSceneImageBody = zod.object({
+  sceneDescription: zod
+    .string()
+    .describe("The scene description to generate an image for"),
+  storyType: zod
+    .string()
+    .describe("The genre of the story (used to pick the art style)"),
+});
+
+export const GenerateSceneImageResponse = zod.object({
+  imageUrl: zod
+    .string()
+    .describe("Base64 data URL of the generated comic panel image"),
 });

@@ -71,3 +71,15 @@ export interface GeneratedStory {
   /** True if the AI generation failed and fallback data was used */
   isFallback: boolean;
 }
+
+export interface SceneImageBody {
+  /** The scene description to generate an image for */
+  sceneDescription: string;
+  /** The genre of the story (used to pick the art style) */
+  storyType: string;
+}
+
+export interface SceneImageResponse {
+  /** Base64 data URL of the generated comic panel image */
+  imageUrl: string;
+}

@@ -32,7 +32,7 @@ paths:
       operationId: generateStory
       tags: [stories]
       summary: Generate an interactive learning story
-      description: Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+      description: Uses AI to generate a 3-scene interactive story (text only, no images) based on teacher inputs. Images are fetched separately via /stories/scene-image.
       requestBody:
         required: true
         content:
@@ -41,13 +41,39 @@ paths:
               $ref: "#/components/schemas/GenerateStoryBody"
       responses:
         "200":
-          description: Generated story with scenes and images
+          description: Generated story with scenes (images are placeholders)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/GeneratedStory"
         "500":
           description: Generation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stories/scene-image:
+    post:
+      operationId: generateSceneImage
+      tags: [stories]
+      summary: Generate an image for a single story scene
+      description: Generates a comic-panel image for one scene. Call this per-scene after receiving the story from /stories/generate.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SceneImageBody"
+      responses:
+        "200":
+          description: Generated scene image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SceneImageResponse"
+        "500":
+          description: Image generation failed
           content:
             application/json:
               schema:
@@ -176,3 +202,25 @@ components:
         - gradeLevel
         - scenes
         - isFallback
+
+    SceneImageBody:
+      type: object
+      properties:
+        sceneDescription:
+          type: string
+          description: The scene description to generate an image for
+        storyType:
+          type: string
+          description: The genre of the story (used to pick the art style)
+      required:
+        - sceneDescription
+        - storyType
+
+    SceneImageResponse:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          description: Base64 data URL of the generated comic panel image
+      required:
+        - imageUrl

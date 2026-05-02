@@ -21,6 +21,8 @@ import type {
   GenerateStoryBody,
   GeneratedStory,
   HealthStatus,
+  SceneImageBody,
+  SceneImageResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -109,7 +111,7 @@ export function useHealthCheck<
 }
 
 /**
- * Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+ * Uses AI to generate a 3-scene interactive story (text only, no images) based on teacher inputs. Images are fetched separately via /stories/scene-image.
  * @summary Generate an interactive learning story
  */
 export const getGenerateStoryUrl = () => {
@@ -193,4 +195,91 @@ export const useGenerateStory = <
   TContext
 > => {
   return useMutation(getGenerateStoryMutationOptions(options));
+};
+
+/**
+ * Generates a comic-panel image for one scene. Call this per-scene after receiving the story from /stories/generate.
+ * @summary Generate an image for a single story scene
+ */
+export const getGenerateSceneImageUrl = () => {
+  return `/api/stories/scene-image`;
+};
+
+export const generateSceneImage = async (
+  sceneImageBody: SceneImageBody,
+  options?: RequestInit,
+): Promise<SceneImageResponse> => {
+  return customFetch<SceneImageResponse>(getGenerateSceneImageUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(sceneImageBody),
+  });
+};
+
+export const getGenerateSceneImageMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateSceneImage>>,
+    TError,
+    { data: BodyType<SceneImageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateSceneImage>>,
+  TError,
+  { data: BodyType<SceneImageBody> },
+  TContext
+> => {
+  const mutationKey = ["generateSceneImage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateSceneImage>>,
+    { data: BodyType<SceneImageBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateSceneImage(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateSceneImageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateSceneImage>>
+>;
+export type GenerateSceneImageMutationBody = BodyType<SceneImageBody>;
+export type GenerateSceneImageMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate an image for a single story scene
+ */
+export const useGenerateSceneImage = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateSceneImage>>,
+    TError,
+    { data: BodyType<SceneImageBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateSceneImage>>,
+  TError,
+  { data: BodyType<SceneImageBody> },
+  TContext
+> => {
+  return useMutation(getGenerateSceneImageMutationOptions(options));
 };

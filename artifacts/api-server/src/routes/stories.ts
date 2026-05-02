@@ -4,7 +4,6 @@ import { generateImageBuffer } from "@workspace/integrations-openai-ai-server/im
 
 const router = Router();
 
-// A simple SVG placeholder image for fallback scenes
 const PLACEHOLDER_IMAGE_SVG = Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
     <rect width="1536" height="1024" fill="#1e293b"/>
@@ -39,7 +38,6 @@ const FALLBACK_STORY = {
         "تنزل القطرة للأسفل، لكنها تلاحظ أن حرارة الشمس تسحب قطرات صغيرة نحو الأعلى. تدرك أن الحرارة تحول الماء إلى بخار.",
       hint: "حرارة الشمس تسبب التبخر.",
       conceptTested: "التبخر",
-      imageUrl: PLACEHOLDER_IMAGE_URL,
     },
     {
       title: "قصر السحاب",
@@ -56,7 +54,6 @@ const FALLBACK_STORY = {
         "تنظر القطرة حولها وترى بخار الماء يتحول إلى قطرات سائلة صغيرة. يشرح الحارس أن هذا هو التكثف.",
       hint: "تبريد بخار الماء يكوّن قطرات سائلة.",
       conceptTested: "التكثف",
-      imageUrl: PLACEHOLDER_IMAGE_URL,
     },
     {
       title: "العودة إلى الأرض",
@@ -73,7 +70,6 @@ const FALLBACK_STORY = {
         "تنتظر القطرة، لكن السحابة تزداد ثقلاً حتى تبدأ القطرات بالسقوط كمطر. تتعلم أن الماء يعود عبر التساقط.",
       hint: "المطر والثلج والبَرَد أشكال من التساقط.",
       conceptTested: "التساقط",
-      imageUrl: PLACEHOLDER_IMAGE_URL,
     },
   ],
 };
@@ -174,27 +170,13 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
 
     const storyData = JSON.parse(jsonMatch[0]);
 
-    // Generate images for each scene in parallel
-    const scenesWithImages = await Promise.all(
-      storyData.scenes.map(async (scene: Record<string, unknown>) => {
-        try {
-          const imagePrompt = buildImagePrompt(scene.description as string, storyType);
-          const imageBuffer = await generateImageBuffer(imagePrompt, "1536x1024");
-          const imageUrl = `data:image/png;base64,${imageBuffer.toString("base64")}`;
-          return { ...scene, imageUrl };
-        } catch {
-          return { ...scene, imageUrl: PLACEHOLDER_IMAGE_URL };
-        }
-      }),
-    );
-
     res.json({
       storyTitle: storyData.storyTitle,
       storySummary: storyData.storySummary,
       storyType,
       subject,
       gradeLevel,
-      scenes: scenesWithImages,
+      scenes: storyData.scenes,
       isFallback: false,
     });
   } catch (err) {
@@ -209,6 +191,23 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
   }
 }
 
+async function generateSceneImage(
+  req: { body: Record<string, string> },
+  res: { json: (data: unknown) => void; status: (code: number) => { json: (data: unknown) => void } },
+) {
+  const { sceneDescription, storyType } = req.body;
+
+  try {
+    const imagePrompt = buildImagePrompt(sceneDescription, storyType);
+    const imageBuffer = await generateImageBuffer(imagePrompt, "1536x1024");
+    const imageUrl = `data:image/png;base64,${imageBuffer.toString("base64")}`;
+    res.json({ imageUrl });
+  } catch (err) {
+    console.error("Scene image generation failed:", err);
+    res.json({ imageUrl: PLACEHOLDER_IMAGE_URL });
+  }
+}
+
 // Primary endpoint as per OpenAPI spec
 router.post("/stories/generate", async (req, res) => {
   const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
@@ -217,6 +216,16 @@ router.post("/stories/generate", async (req, res) => {
     return;
   }
   await generateStory(req, res);
+});
+
+// Scene image endpoint — called per-scene after story is loaded
+router.post("/stories/scene-image", async (req, res) => {
+  const { sceneDescription, storyType } = req.body;
+  if (!sceneDescription || !storyType) {
+    res.status(400).json({ error: "sceneDescription و storyType مطلوبان" });
+    return;
+  }
+  await generateSceneImage(req, res);
 });
 
 // Compatibility alias

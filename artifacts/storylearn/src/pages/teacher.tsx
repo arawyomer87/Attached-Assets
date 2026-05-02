@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2, ImageOff,
+  Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,10 +23,13 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useGenerateStory } from "@workspace/api-client-react";
+import { generateSceneImage } from "@workspace/api-client-react";
 import { getStories, saveStory, setActiveStory, type PersistedStory } from "@/lib/store";
 import ScoreboardTable from "./scoreboard";
+import type { StoryScene } from "@workspace/api-client-react";
 
 const storyFormSchema = z.object({
   subject: z.string().min(2, "يرجى إدخال المادة"),
@@ -42,11 +45,33 @@ export default function TeacherPortal() {
   const [stories, setStories] = useState<PersistedStory[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [previewStory, setPreviewStory] = useState<PersistedStory | null>(null);
+  const [sceneImageUrls, setSceneImageUrls] = useState<Record<number, string | null>>({});
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
     setStories(getStories());
+  }, []);
+
+  const loadSceneImages = useCallback(async (scenes: StoryScene[], storyType: string, savedStory: PersistedStory) => {
+    scenes.forEach(async (scene, idx) => {
+      try {
+        const result = await generateSceneImage({
+          sceneDescription: scene.description,
+          storyType,
+        });
+        setSceneImageUrls((prev) => ({ ...prev, [idx]: result.imageUrl }));
+        savedStory.scenes[idx].imageUrl = result.imageUrl;
+        const allStories = getStories();
+        const storyIdx = allStories.findIndex((s) => s.id === savedStory.id);
+        if (storyIdx !== -1) {
+          allStories[storyIdx].scenes[idx].imageUrl = result.imageUrl;
+          localStorage.setItem("storylearn_stories", JSON.stringify(allStories));
+        }
+      } catch {
+        setSceneImageUrls((prev) => ({ ...prev, [idx]: null }));
+      }
+    });
   }, []);
 
   const generateMutation = useGenerateStory({
@@ -55,10 +80,12 @@ export default function TeacherPortal() {
         const saved = saveStory(data);
         setStories(getStories());
         setPreviewStory(saved);
+        setSceneImageUrls({});
         toast({
           title: "تم الإنشاء بنجاح",
-          description: "تم توليد القصة التفاعلية.",
+          description: "تم توليد القصة التفاعلية. جاري تحميل الصور...",
         });
+        loadSceneImages(data.scenes, data.storyType, saved);
       },
       onError: () => {
         toast({
@@ -121,7 +148,10 @@ export default function TeacherPortal() {
             open={isDialogOpen}
             onOpenChange={(open) => {
               setIsDialogOpen(open);
-              if (!open) setPreviewStory(null);
+              if (!open) {
+                setPreviewStory(null);
+                setSceneImageUrls({});
+              }
             }}
           >
             <DialogTrigger asChild>
@@ -154,25 +184,31 @@ export default function TeacherPortal() {
                       <h4 className="font-semibold">
                         المشاهد ({previewStory.scenes.length}):
                       </h4>
-                      {previewStory.scenes.map((scene, idx) => (
-                        <div key={idx} className="bg-background rounded-lg border overflow-hidden">
-                          {scene.imageUrl ? (
-                            <img
-                              src={scene.imageUrl}
-                              alt={scene.title}
-                              className="w-full h-32 object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-20 bg-muted/50 flex items-center justify-center">
-                              <ImageOff className="w-6 h-6 text-muted-foreground/40" />
+                      {previewStory.scenes.map((scene, idx) => {
+                        const imgUrl = sceneImageUrls[idx];
+                        const isLoading = !(idx in sceneImageUrls);
+                        return (
+                          <div key={idx} className="bg-background rounded-lg border overflow-hidden">
+                            {isLoading ? (
+                              <Skeleton className="w-full h-32" />
+                            ) : imgUrl ? (
+                              <img
+                                src={imgUrl}
+                                alt={scene.title}
+                                className="w-full h-32 object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-32 bg-muted/50 flex items-center justify-center">
+                                <Sparkles className="w-6 h-6 text-muted-foreground/40" />
+                              </div>
+                            )}
+                            <div className="p-3 text-sm">
+                              <span className="font-bold text-primary">{scene.title}</span>
+                              <span className="text-muted-foreground"> — {scene.conceptTested}</span>
                             </div>
-                          )}
-                          <div className="p-3 text-sm">
-                            <span className="font-bold text-primary">{scene.title}</span>
-                            <span className="text-muted-foreground"> — {scene.conceptTested}</span>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                   <div className="flex justify-end gap-3">

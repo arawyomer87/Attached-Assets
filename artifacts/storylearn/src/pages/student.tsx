@@ -5,7 +5,9 @@ import { ArrowRight, Sparkles, BookOpen, Lightbulb, Trophy } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getActiveStory, saveScore, setLatestReport } from "@/lib/store";
+import { generateSceneImage } from "@workspace/api-client-react";
 import type { GeneratedStory, StoryScene, StoryChoice } from "@workspace/api-client-react";
 
 export default function StudentPortal() {
@@ -24,10 +26,39 @@ export default function StudentPortal() {
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; text: string } | null>(null);
   const [hintVisible, setHintVisible] = useState(false);
 
+  // Per-scene image state: undefined = loading, null = failed, string = loaded URL
+  const [sceneImages, setSceneImages] = useState<Record<number, string | null | undefined>>({});
+
   useEffect(() => {
     const active = getActiveStory();
     if (active) {
       setStory(active);
+      // Pre-populate images from persisted data
+      const initialImages: Record<number, string | null | undefined> = {};
+      active.scenes.forEach((scene, idx) => {
+        if (scene.imageUrl) {
+          initialImages[idx] = scene.imageUrl;
+        } else {
+          initialImages[idx] = undefined; // will be fetched
+        }
+      });
+      setSceneImages(initialImages);
+
+      // Kick off image fetches for scenes that don't have one yet
+      active.scenes.forEach((scene, idx) => {
+        if (!scene.imageUrl) {
+          generateSceneImage({
+            sceneDescription: scene.description,
+            storyType: active.storyType,
+          })
+            .then((result) => {
+              setSceneImages((prev) => ({ ...prev, [idx]: result.imageUrl }));
+            })
+            .catch(() => {
+              setSceneImages((prev) => ({ ...prev, [idx]: null }));
+            });
+        }
+      });
     }
   }, []);
 
@@ -186,6 +217,9 @@ export default function StudentPortal() {
   }
 
   const currentScene = story.scenes[currentSceneIndex];
+  const currentImageState = sceneImages[currentSceneIndex];
+  const imageIsLoading = currentImageState === undefined;
+  const imageUrl = typeof currentImageState === "string" ? currentImageState : null;
 
   return (
     <div className="min-h-[100dvh] bg-[#1a1423] text-stone-100 flex flex-col">
@@ -214,10 +248,17 @@ export default function StudentPortal() {
             transition={{ duration: 0.5 }}
             className="flex-grow flex flex-col"
           >
-            {currentScene.imageUrl ? (
+            {imageIsLoading ? (
+              <div className="w-full aspect-video rounded-t-2xl overflow-hidden relative shadow-2xl shadow-black/50 border-b-4 border-amber-500/30">
+                <Skeleton className="w-full h-full rounded-none bg-white/10" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Sparkles className="w-10 h-10 text-amber-400/40 animate-pulse" />
+                </div>
+              </div>
+            ) : imageUrl ? (
               <div className="w-full aspect-video rounded-t-2xl overflow-hidden relative shadow-2xl shadow-black/50 border-b-4 border-amber-500/30">
                 <img
-                  src={currentScene.imageUrl}
+                  src={imageUrl}
                   alt={currentScene.title}
                   className="w-full h-full object-cover"
                 />
