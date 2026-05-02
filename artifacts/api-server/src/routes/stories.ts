@@ -1,0 +1,194 @@
+import { Router } from "express";
+import { openai } from "@workspace/integrations-openai-ai-server";
+import { generateImageBuffer } from "@workspace/integrations-openai-ai-server/image";
+
+const router = Router();
+
+const FALLBACK_STORY = {
+  storyTitle: "مغامرة قطرة الماء الصغيرة",
+  storySummary: "قطرة ماء صغيرة تسافر عبر دورة المياه وتتعلم كيف تعمل التبخر والتكثف والتساقط.",
+  scenes: [
+    {
+      title: "المحيط الدافئ",
+      description: "تطفو قطرة الماء في المحيط بينما تسطع الشمس بقوة من فوق.",
+      dialogue: "تسأل القطرة: لماذا أشعر بأنني أصبحت أخف وزناً كلما زاد سخونة الشمس؟",
+      question: "ماذا يحدث للقطرة؟",
+      choices: [
+        { id: "A", text: "تتبخر القطرة وتتحول إلى بخار ماء" },
+        { id: "B", text: "تغرق القطرة في أعماق المحيط" }
+      ],
+      correctChoice: "A",
+      correctResponse: "أحسنت! ترتفع القطرة إلى السماء كبخار ماء غير مرئي. تبدأ المغامرة!",
+      wrongResponse: "تنزل القطرة للأسفل، لكنها تلاحظ أن حرارة الشمس تسحب قطرات صغيرة نحو الأعلى. تدرك أن الحرارة تحول الماء إلى بخار.",
+      hint: "حرارة الشمس تسبب التبخر.",
+      conceptTested: "التبخر"
+    },
+    {
+      title: "قصر السحاب",
+      description: "تصل القطرة إلى السماء الباردة وتنضم إلى قطرات ماء صغيرة أخرى.",
+      dialogue: "يقول حارس السحاب: ماذا يحدث عندما يبرد بخار الماء؟",
+      question: "ما اسم هذه العملية؟",
+      choices: [
+        { id: "A", text: "التكثف" },
+        { id: "B", text: "الذوبان" }
+      ],
+      correctChoice: "A",
+      correctResponse: "ممتاز! تنضم القطرة إلى قطرات أخرى وتكوّن سحابة رقيقة جميلة.",
+      wrongResponse: "تنظر القطرة حولها وترى بخار الماء يتحول إلى قطرات سائلة صغيرة. يشرح الحارس أن هذا هو التكثف.",
+      hint: "تبريد بخار الماء يكوّن قطرات سائلة.",
+      conceptTested: "التكثف"
+    },
+    {
+      title: "العودة إلى الأرض",
+      description: "تثقل السحابة وتستعد القطرة للعودة إلى الأرض.",
+      dialogue: "تتساءل القطرة: كيف تعود قطرات الماء من السحاب إلى الأرض؟",
+      question: "ماذا يحدث عندما تثقل السحابة بالماء؟",
+      choices: [
+        { id: "A", text: "يسقط الماء كأمطار أو تساقط" },
+        { id: "B", text: "يختفي الماء إلى الأبد" }
+      ],
+      correctChoice: "A",
+      correctResponse: "رائع! تسقط القطرة كمطر وتعود إلى الأرض مكملةً دورة المياه.",
+      wrongResponse: "تنتظر القطرة، لكن السحابة تزداد ثقلاً حتى تبدأ القطرات بالسقوط كمطر. تتعلم أن الماء يعود عبر التساقط.",
+      hint: "المطر والثلج والبَرَد أشكال من التساقط.",
+      conceptTested: "التساقط"
+    }
+  ]
+};
+
+function buildImagePrompt(sceneDescription: string, storyType: string): string {
+  const styleMap: Record<string, string> = {
+    "Fantasy": "cinematic fantasy concept art with vivid colors and magical atmosphere",
+    "Sci-Fi": "cinematic science fiction concept art with vivid neon colors and futuristic setting",
+    "Crime": "noir-style dramatic illustration with deep shadows and cool blue tones",
+    "Investigation": "noir-style investigative scene with dramatic shadows and cool tones",
+    "Dream World": "surreal soft-lit dreamlike illustration with fluid shapes and pastel colors",
+    "Anime": "clean anime art style with expressive characters and bright colors",
+  };
+  const style = styleMap[storyType] || "Western comic book art style with bold ink lines and dramatic shading, Marvel/DC inspired";
+
+  return `Create 3 sequential comic panels side by side in a 16:9 horizontal layout showing this scene: ${sceneDescription}.
+
+Art style: ${style}.
+
+STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 12):
+- Female characters MUST wear full hijab and abaya at all times
+- Male characters wear traditional thobe or modest conservative clothing  
+- Arabic/Middle Eastern appearance for all characters
+- NO violence, blood, or weapons of any kind
+- NO dark, scary, or disturbing themes
+- Bright, cheerful, educational atmosphere
+- No text or words inside the image panels
+- Each panel shows a different moment of the same scene in sequence`;
+}
+
+router.post("/stories/generate", async (req, res) => {
+  const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
+
+  if (!subject || !gradeLevel || !learningObjective || !storyType || !lessonContent) {
+    res.status(400).json({ error: "جميع الحقول مطلوبة" });
+    return;
+  }
+
+  try {
+    // Generate story text with OpenAI
+    const prompt = `أنت مصمم قصص تعليمية متخصص.
+أنشئ قصة تفاعلية تعليمية قصيرة للطلاب باللغة العربية.
+
+المدخلات:
+المادة: ${subject}
+المرحلة الدراسية: ${gradeLevel}
+الهدف التعليمي: ${learningObjective}
+نوع القصة: ${storyType}
+محتوى الدرس: ${lessonContent}
+
+أنشئ بالضبط 3 مشاهد. كل مشهد يجب أن يتضمن:
+- title: عنوان المشهد
+- description: وصف المشهد
+- dialogue: حوار الشخصية
+- question: السؤال المطروح
+- choices: خياران (A و B)
+- correctChoice: الخيار الصحيح (A أو B)
+- correctResponse: رد القصة عند الإجابة الصحيحة (إيجابي ومشجع)
+- wrongResponse: مسار تصحيحي للإجابة الخاطئة - لا تقل "خطأ"، بدلاً من ذلك اصنع مساراً قصصياً يساعد الطالب على فهم المفهوم بشكل طبيعي
+- hint: تلميح تعليمي
+- conceptTested: المفهوم المختبَر
+
+مهم جداً:
+- اكتب كل شيء باللغة العربية
+- لا تقل "إجابة خاطئة" - بدلاً من ذلك اصنع مسار تصحيحي قصصي
+- أعِد JSON صالحاً فقط بهذا الهيكل:
+{
+  "storyTitle": "",
+  "storySummary": "",
+  "scenes": [
+    {
+      "title": "",
+      "description": "",
+      "dialogue": "",
+      "question": "",
+      "choices": [{"id": "A", "text": ""}, {"id": "B", "text": ""}],
+      "correctChoice": "A",
+      "correctResponse": "",
+      "wrongResponse": "",
+      "hint": "",
+      "conceptTested": ""
+    }
+  ]
+}`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 4096,
+      messages: [
+        { role: "system", content: "أنت مصمم قصص تعليمية. أعِد JSON صالحاً فقط بدون أي نص إضافي." },
+        { role: "user", content: prompt }
+      ],
+    });
+
+    const rawContent = completion.choices[0]?.message?.content ?? "";
+    
+    // Extract JSON from response
+    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("No valid JSON in response");
+    
+    const storyData = JSON.parse(jsonMatch[0]);
+
+    // Generate images for each scene
+    const scenesWithImages = await Promise.all(
+      storyData.scenes.map(async (scene: Record<string, unknown>) => {
+        try {
+          const imagePrompt = buildImagePrompt(scene.description as string, storyType);
+          const imageBuffer = await generateImageBuffer(imagePrompt, "1536x1024");
+          const imageUrl = `data:image/png;base64,${imageBuffer.toString("base64")}`;
+          return { ...scene, imageUrl };
+        } catch {
+          return { ...scene, imageUrl: null };
+        }
+      })
+    );
+
+    res.json({
+      storyTitle: storyData.storyTitle,
+      storySummary: storyData.storySummary,
+      storyType,
+      subject,
+      gradeLevel,
+      scenes: scenesWithImages,
+      isFallback: false,
+    });
+  } catch (err) {
+    console.error("Story generation failed, using fallback:", err);
+    
+    // Return fallback story with placeholder images
+    res.json({
+      ...FALLBACK_STORY,
+      storyType,
+      subject,
+      gradeLevel,
+      isFallback: true,
+    });
+  }
+});
+
+export default router;

@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: stories
+    description: Story generation and management
 paths:
   /healthz:
     get:
@@ -24,6 +26,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /stories/generate:
+    post:
+      operationId: generateStory
+      tags: [stories]
+      summary: Generate an interactive learning story
+      description: Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateStoryBody"
+      responses:
+        "200":
+          description: Generated story with scenes and images
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedStory"
+        "500":
+          description: Generation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +63,116 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    GenerateStoryBody:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: The subject area (e.g. Science, Math)
+        gradeLevel:
+          type: string
+          description: The student grade level (e.g. Grade 5)
+        learningObjective:
+          type: string
+          description: The learning objective for the story
+        storyType:
+          type: string
+          enum: [Fantasy, Sci-Fi, Crime, Investigation, "Dream World", Anime]
+          description: The genre of the story
+        lessonContent:
+          type: string
+          description: The lesson content or key concepts to teach
+      required:
+        - subject
+        - gradeLevel
+        - learningObjective
+        - storyType
+        - lessonContent
+
+    StoryChoice:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+      required:
+        - id
+        - text
+
+    StoryScene:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        dialogue:
+          type: string
+        question:
+          type: string
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoryChoice"
+        correctChoice:
+          type: string
+        correctResponse:
+          type: string
+        wrongResponse:
+          type: string
+        hint:
+          type: string
+        conceptTested:
+          type: string
+        imageUrl:
+          type: string
+          description: Base64 data URL of the AI-generated comic panel image
+      required:
+        - title
+        - description
+        - dialogue
+        - question
+        - choices
+        - correctChoice
+        - correctResponse
+        - wrongResponse
+        - hint
+        - conceptTested
+
+    GeneratedStory:
+      type: object
+      properties:
+        storyTitle:
+          type: string
+        storySummary:
+          type: string
+        storyType:
+          type: string
+        subject:
+          type: string
+        gradeLevel:
+          type: string
+        scenes:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoryScene"
+        isFallback:
+          type: boolean
+          description: True if the AI generation failed and fallback data was used
+      required:
+        - storyTitle
+        - storySummary
+        - storyType
+        - subject
+        - gradeLevel
+        - scenes
+        - isFallback

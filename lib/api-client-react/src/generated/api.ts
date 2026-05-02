@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  GenerateStoryBody,
+  GeneratedStory,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+ * @summary Generate an interactive learning story
+ */
+export const getGenerateStoryUrl = () => {
+  return `/api/stories/generate`;
+};
+
+export const generateStory = async (
+  generateStoryBody: GenerateStoryBody,
+  options?: RequestInit,
+): Promise<GeneratedStory> => {
+  return customFetch<GeneratedStory>(getGenerateStoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateStoryBody),
+  });
+};
+
+export const getGenerateStoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateStory>>,
+    TError,
+    { data: BodyType<GenerateStoryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateStory>>,
+  TError,
+  { data: BodyType<GenerateStoryBody> },
+  TContext
+> => {
+  const mutationKey = ["generateStory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateStory>>,
+    { data: BodyType<GenerateStoryBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateStory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateStoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateStory>>
+>;
+export type GenerateStoryMutationBody = BodyType<GenerateStoryBody>;
+export type GenerateStoryMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate an interactive learning story
+ */
+export const useGenerateStory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateStory>>,
+    TError,
+    { data: BodyType<GenerateStoryBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateStory>>,
+  TError,
+  { data: BodyType<GenerateStoryBody> },
+  TContext
+> => {
+  return useMutation(getGenerateStoryMutationOptions(options));
+};

@@ -14,3 +14,62 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Uses AI to generate a 3-scene interactive story with images based on teacher inputs
+ * @summary Generate an interactive learning story
+ */
+export const GenerateStoryBody = zod.object({
+  subject: zod.string().describe("The subject area (e.g. Science, Math)"),
+  gradeLevel: zod.string().describe("The student grade level (e.g. Grade 5)"),
+  learningObjective: zod
+    .string()
+    .describe("The learning objective for the story"),
+  storyType: zod
+    .enum([
+      "Fantasy",
+      "Sci-Fi",
+      "Crime",
+      "Investigation",
+      "Dream World",
+      "Anime",
+    ])
+    .describe("The genre of the story"),
+  lessonContent: zod
+    .string()
+    .describe("The lesson content or key concepts to teach"),
+});
+
+export const GenerateStoryResponse = zod.object({
+  storyTitle: zod.string(),
+  storySummary: zod.string(),
+  storyType: zod.string(),
+  subject: zod.string(),
+  gradeLevel: zod.string(),
+  scenes: zod.array(
+    zod.object({
+      title: zod.string(),
+      description: zod.string(),
+      dialogue: zod.string(),
+      question: zod.string(),
+      choices: zod.array(
+        zod.object({
+          id: zod.string(),
+          text: zod.string(),
+        }),
+      ),
+      correctChoice: zod.string(),
+      correctResponse: zod.string(),
+      wrongResponse: zod.string(),
+      hint: zod.string(),
+      conceptTested: zod.string(),
+      imageUrl: zod
+        .string()
+        .optional()
+        .describe("Base64 data URL of the AI-generated comic panel image"),
+    }),
+  ),
+  isFallback: zod
+    .boolean()
+    .describe("True if the AI generation failed and fallback data was used"),
+});

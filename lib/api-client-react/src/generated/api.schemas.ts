@@ -8,3 +8,66 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+/**
+ * The genre of the story
+ */
+export type GenerateStoryBodyStoryType =
+  (typeof GenerateStoryBodyStoryType)[keyof typeof GenerateStoryBodyStoryType];
+
+export const GenerateStoryBodyStoryType = {
+  Fantasy: "Fantasy",
+  "Sci-Fi": "Sci-Fi",
+  Crime: "Crime",
+  Investigation: "Investigation",
+  Dream_World: "Dream World",
+  Anime: "Anime",
+} as const;
+
+export interface GenerateStoryBody {
+  /** The subject area (e.g. Science, Math) */
+  subject: string;
+  /** The student grade level (e.g. Grade 5) */
+  gradeLevel: string;
+  /** The learning objective for the story */
+  learningObjective: string;
+  /** The genre of the story */
+  storyType: GenerateStoryBodyStoryType;
+  /** The lesson content or key concepts to teach */
+  lessonContent: string;
+}
+
+export interface StoryChoice {
+  id: string;
+  text: string;
+}
+
+export interface StoryScene {
+  title: string;
+  description: string;
+  dialogue: string;
+  question: string;
+  choices: StoryChoice[];
+  correctChoice: string;
+  correctResponse: string;
+  wrongResponse: string;
+  hint: string;
+  conceptTested: string;
+  /** Base64 data URL of the AI-generated comic panel image */
+  imageUrl?: string;
+}
+
+export interface GeneratedStory {
+  storyTitle: string;
+  storySummary: string;
+  storyType: string;
+  subject: string;
+  gradeLevel: string;
+  scenes: StoryScene[];
+  /** True if the AI generation failed and fallback data was used */
+  isFallback: boolean;
+}
