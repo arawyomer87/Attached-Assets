@@ -67,6 +67,59 @@ export const GenerateStoryResponse = zod.object({
         .string()
         .optional()
         .describe("Base64 data URL of the AI-generated comic panel image"),
+      successScene: zod
+        .object({
+          title: zod.string(),
+          narrativeText: zod
+            .string()
+            .describe(
+              "Story narration that celebrates and reinforces the concept",
+            ),
+          imagePrompt: zod
+            .string()
+            .describe("Prompt used to generate the success scene image"),
+          imageUrl: zod
+            .string()
+            .optional()
+            .describe(
+              "Base64 data URL of the AI-generated success scene image",
+            ),
+        })
+        .describe("Short follow-up scene shown after a correct answer"),
+      correctiveScene: zod
+        .object({
+          title: zod.string(),
+          narrativeText: zod
+            .string()
+            .describe("Story narration that gently explains the concept"),
+          imagePrompt: zod
+            .string()
+            .describe("Prompt used to generate the corrective scene image"),
+          followUpQuestion: zod
+            .string()
+            .describe("A simpler check question testing the same concept"),
+          followUpChoices: zod.array(
+            zod.object({
+              id: zod.string(),
+              text: zod.string(),
+            }),
+          ),
+          followUpCorrectChoice: zod.string(),
+          followUpCorrectResponse: zod
+            .string()
+            .describe(
+              "Warm response when the student gets the follow-up right",
+            ),
+          imageUrl: zod
+            .string()
+            .optional()
+            .describe(
+              "Base64 data URL of the AI-generated corrective scene image",
+            ),
+        })
+        .describe(
+          "Follow-up scene shown after a wrong answer with a check question",
+        ),
     }),
   ),
   isFallback: zod

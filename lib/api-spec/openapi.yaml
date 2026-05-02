@@ -134,6 +134,62 @@ components:
         - id
         - text
 
+    SuccessScene:
+      type: object
+      description: Short follow-up scene shown after a correct answer
+      properties:
+        title:
+          type: string
+        narrativeText:
+          type: string
+          description: Story narration that celebrates and reinforces the concept
+        imagePrompt:
+          type: string
+          description: Prompt used to generate the success scene image
+        imageUrl:
+          type: string
+          description: Base64 data URL of the AI-generated success scene image
+      required:
+        - title
+        - narrativeText
+        - imagePrompt
+
+    CorrectiveScene:
+      type: object
+      description: Follow-up scene shown after a wrong answer with a check question
+      properties:
+        title:
+          type: string
+        narrativeText:
+          type: string
+          description: Story narration that gently explains the concept
+        imagePrompt:
+          type: string
+          description: Prompt used to generate the corrective scene image
+        followUpQuestion:
+          type: string
+          description: A simpler check question testing the same concept
+        followUpChoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoryChoice"
+        followUpCorrectChoice:
+          type: string
+        followUpCorrectResponse:
+          type: string
+          description: Warm response when the student gets the follow-up right
+        imageUrl:
+          type: string
+          description: Base64 data URL of the AI-generated corrective scene image
+      required:
+        - title
+        - narrativeText
+        - imagePrompt
+        - followUpQuestion
+        - followUpChoices
+        - followUpCorrectChoice
+        - followUpCorrectResponse
+
     StoryScene:
       type: object
       properties:
@@ -162,6 +218,10 @@ components:
         imageUrl:
           type: string
           description: Base64 data URL of the AI-generated comic panel image
+        successScene:
+          $ref: "#/components/schemas/SuccessScene"
+        correctiveScene:
+          $ref: "#/components/schemas/CorrectiveScene"
       required:
         - title
         - description
@@ -173,6 +233,8 @@ components:
         - wrongResponse
         - hint
         - conceptTested
+        - successScene
+        - correctiveScene
 
     GeneratedStory:
       type: object

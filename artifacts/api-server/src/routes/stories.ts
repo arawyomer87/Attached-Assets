@@ -38,6 +38,27 @@ const FALLBACK_STORY = {
         "تنزل القطرة للأسفل، لكنها تلاحظ أن حرارة الشمس تسحب قطرات صغيرة نحو الأعلى. تدرك أن الحرارة تحول الماء إلى بخار.",
       hint: "حرارة الشمس تسبب التبخر.",
       conceptTested: "التبخر",
+      successScene: {
+        title: "صعود إلى السماء",
+        narrativeText:
+          "ترتفع القطرة بفرح في الهواء الدافئ، تلوّح للأمواج وهي تتحول إلى بخار خفيف يلمع تحت أشعة الشمس. لقد عرفت سرّ التبخر!",
+        imagePrompt:
+          "قطرة ماء مبتسمة ترتفع نحو السماء كبخار لامع فوق محيط هادئ، أشعة شمس ذهبية، أجواء بهجة",
+      },
+      correctiveScene: {
+        title: "همسة من الشمس",
+        narrativeText:
+          "ابتسمت الشمس وقالت بلطف: انظري حولك، حرارتي تسحب القطرات الصغيرة نحو الأعلى وتحوّلها إلى بخار خفيف. هذا ما نسميه التبخر.",
+        imagePrompt:
+          "شمس مبتسمة ودودة فوق محيط، أسهم خفيفة من البخار ترتفع من الماء إلى السماء، ألوان دافئة",
+        followUpQuestion: "ما الذي يجعل الماء يتحول إلى بخار؟",
+        followUpChoices: [
+          { id: "A", text: "حرارة الشمس" },
+          { id: "B", text: "ظلام الليل" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "أحسنت! حرارة الشمس هي التي تحوّل الماء إلى بخار.",
+      },
     },
     {
       title: "قصر السحاب",
@@ -54,6 +75,27 @@ const FALLBACK_STORY = {
         "تنظر القطرة حولها وترى بخار الماء يتحول إلى قطرات سائلة صغيرة. يشرح الحارس أن هذا هو التكثف.",
       hint: "تبريد بخار الماء يكوّن قطرات سائلة.",
       conceptTested: "التكثف",
+      successScene: {
+        title: "ولادة سحابة",
+        narrativeText:
+          "تتعانق القطرات الصغيرة معاً وتكوّن سحابة بيضاء ناعمة. تضحك القطرة فرحاً وهي تشاهد البخار يتحول أمامها إلى ماء.",
+        imagePrompt:
+          "سحابة بيضاء ناعمة في سماء زرقاء، قطرات ماء صغيرة لامعة تتعانق لتكوين السحابة، أجواء سحرية",
+      },
+      correctiveScene: {
+        title: "درس الحارس اللطيف",
+        narrativeText:
+          "أمسك حارس السحاب بيد القطرة برفق وقال: عندما يبرد البخار، يعود إلى صورته السائلة كقطرات صغيرة. هذه العملية اسمها التكثف.",
+        imagePrompt:
+          "حارس سحاب لطيف يشير إلى قطرات بخار تتحول إلى قطرات ماء صغيرة في سماء مزرقّة باردة",
+        followUpQuestion: "ماذا يحدث عندما يبرد بخار الماء؟",
+        followUpChoices: [
+          { id: "A", text: "يتحول إلى قطرات ماء" },
+          { id: "B", text: "يصبح ناراً" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "ممتاز! تبريد البخار يحوّله إلى قطرات ماء.",
+      },
     },
     {
       title: "العودة إلى الأرض",
@@ -70,6 +112,27 @@ const FALLBACK_STORY = {
         "تنتظر القطرة، لكن السحابة تزداد ثقلاً حتى تبدأ القطرات بالسقوط كمطر. تتعلم أن الماء يعود عبر التساقط.",
       hint: "المطر والثلج والبَرَد أشكال من التساقط.",
       conceptTested: "التساقط",
+      successScene: {
+        title: "رقصة المطر",
+        narrativeText:
+          "تنزلق القطرة من السحابة وترقص نحو الأرض مع آلاف القطرات الأخرى، تسقي الأشجار والأزهار وتكمل دورتها المباركة.",
+        imagePrompt:
+          "مطر لطيف يسقط على حقل أخضر مزهر، قطرات ماء لامعة، قوس قزح خفيف، أجواء مرحة",
+      },
+      correctiveScene: {
+        title: "السحابة الثقيلة",
+        narrativeText:
+          "أصبحت السحابة ثقيلة جداً، فبدأت القطرات بالسقوط معاً كمطر ناعم. هذه العودة إلى الأرض اسمها التساقط، وبها تكتمل دورة المياه.",
+        imagePrompt:
+          "سحابة ممتلئة تطلق قطرات مطر ناعمة فوق أرض خضراء، سماء دافئة، إضاءة لطيفة",
+        followUpQuestion: "كيف يعود الماء من السحاب إلى الأرض؟",
+        followUpChoices: [
+          { id: "A", text: "كمطر أو ثلج" },
+          { id: "B", text: "كرياح فقط" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "رائع! المطر والثلج هما من أشكال التساقط.",
+      },
     },
   ],
 };
@@ -108,6 +171,103 @@ STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 
 - Each panel shows a different moment of the same scene in sequence`;
 }
 
+interface SuccessSceneData {
+  title: string;
+  narrativeText: string;
+  imagePrompt: string;
+  imageUrl?: string;
+}
+
+interface CorrectiveSceneData {
+  title: string;
+  narrativeText: string;
+  imagePrompt: string;
+  followUpQuestion: string;
+  followUpChoices: { id: string; text: string }[];
+  followUpCorrectChoice: string;
+  followUpCorrectResponse: string;
+  imageUrl?: string;
+}
+
+interface SceneData {
+  title: string;
+  description: string;
+  dialogue: string;
+  question: string;
+  choices: { id: string; text: string }[];
+  correctChoice: string;
+  correctResponse: string;
+  wrongResponse: string;
+  hint: string;
+  conceptTested: string;
+  imageUrl?: string;
+  successScene: SuccessSceneData;
+  correctiveScene: CorrectiveSceneData;
+}
+
+function validateScene(s: unknown): s is SceneData {
+  if (!s || typeof s !== "object") return false;
+  const obj = s as Record<string, unknown>;
+  const ss = obj.successScene as Record<string, unknown> | undefined;
+  const cs = obj.correctiveScene as Record<string, unknown> | undefined;
+  return (
+    typeof obj.title === "string" &&
+    typeof obj.description === "string" &&
+    typeof obj.dialogue === "string" &&
+    typeof obj.question === "string" &&
+    Array.isArray(obj.choices) &&
+    typeof obj.correctChoice === "string" &&
+    typeof obj.correctResponse === "string" &&
+    typeof obj.wrongResponse === "string" &&
+    typeof obj.hint === "string" &&
+    typeof obj.conceptTested === "string" &&
+    !!ss &&
+    typeof ss.title === "string" &&
+    typeof ss.narrativeText === "string" &&
+    typeof ss.imagePrompt === "string" &&
+    !!cs &&
+    typeof cs.title === "string" &&
+    typeof cs.narrativeText === "string" &&
+    typeof cs.imagePrompt === "string" &&
+    typeof cs.followUpQuestion === "string" &&
+    Array.isArray(cs.followUpChoices) &&
+    typeof cs.followUpCorrectChoice === "string" &&
+    typeof cs.followUpCorrectResponse === "string"
+  );
+}
+
+async function renderSceneImage(prompt: string, storyType: string): Promise<string> {
+  try {
+    const fullPrompt = buildImagePrompt(prompt, storyType, undefined);
+    const buffer = await generateImageBuffer(fullPrompt, "1536x1024");
+    return `data:image/png;base64,${buffer.toString("base64")}`;
+  } catch (err) {
+    console.error("Follow-up image generation failed:", err);
+    return PLACEHOLDER_IMAGE_URL;
+  }
+}
+
+async function attachFollowupImages(scenes: SceneData[], storyType: string): Promise<void> {
+  const tasks: Promise<void>[] = [];
+  scenes.forEach((scene) => {
+    if (!scene.successScene.imageUrl) {
+      tasks.push(
+        renderSceneImage(scene.successScene.imagePrompt, storyType).then((url) => {
+          scene.successScene.imageUrl = url;
+        }),
+      );
+    }
+    if (!scene.correctiveScene.imageUrl) {
+      tasks.push(
+        renderSceneImage(scene.correctiveScene.imagePrompt, storyType).then((url) => {
+          scene.correctiveScene.imageUrl = url;
+        }),
+      );
+    }
+  });
+  await Promise.all(tasks);
+}
+
 async function generateStory(req: { body: Record<string, string> }, res: { json: (data: unknown) => void }) {
   const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
 
@@ -133,10 +293,15 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
 - wrongResponse: مسار تصحيحي للإجابة الخاطئة - لا تقل "خطأ"، بدلاً من ذلك اصنع مساراً قصصياً يساعد الطالب على فهم المفهوم بشكل طبيعي
 - hint: تلميح تعليمي
 - conceptTested: المفهوم المختبَر
+- successScene: مشهد قصير يلعب بعد الإجابة الصحيحة، يحتفل بالمفهوم ويعزّزه قصصياً (يحتوي على title و narrativeText و imagePrompt)
+- correctiveScene: مشهد يلعب بعد الإجابة الخاطئة، يكمل القصة ويشرح المفهوم بلطف، ثم يطرح سؤال متابعة أبسط على نفس المفهوم (يحتوي على title و narrativeText و imagePrompt و followUpQuestion و followUpChoices [خياران A و B] و followUpCorrectChoice و followUpCorrectResponse)
 
 مهم جداً:
 - اكتب كل شيء باللغة العربية
 - لا تقل "إجابة خاطئة" - بدلاً من ذلك اصنع مسار تصحيحي قصصي
+- imagePrompt يجب أن يكون وصفاً بصرياً قصيراً للمشهد بأسلوب مرح ومناسب للأطفال (سيُستخدم لتوليد الصورة)
+- successScene يجب أن يحتفل بالنجاح وليس مجرد تكرار للسؤال
+- correctiveScene يجب أن يشرح المفهوم برفق ثم يطرح سؤالاً أسهل على نفس المفهوم
 - أعِد JSON صالحاً فقط بهذا الهيكل:
 {
   "storyTitle": "",
@@ -152,7 +317,21 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
       "correctResponse": "",
       "wrongResponse": "",
       "hint": "",
-      "conceptTested": ""
+      "conceptTested": "",
+      "successScene": {
+        "title": "",
+        "narrativeText": "",
+        "imagePrompt": ""
+      },
+      "correctiveScene": {
+        "title": "",
+        "narrativeText": "",
+        "imagePrompt": "",
+        "followUpQuestion": "",
+        "followUpChoices": [{"id": "A", "text": ""}, {"id": "B", "text": ""}],
+        "followUpCorrectChoice": "A",
+        "followUpCorrectResponse": ""
+      }
     }
   ]
 }`;
@@ -175,6 +354,12 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
     if (!jsonMatch) throw new Error("No valid JSON in response");
 
     const storyData = JSON.parse(jsonMatch[0]);
+    if (!Array.isArray(storyData.scenes) || !storyData.scenes.every(validateScene)) {
+      throw new Error("AI response missing required successScene/correctiveScene fields");
+    }
+
+    const scenes = storyData.scenes as SceneData[];
+    await attachFollowupImages(scenes, storyType);
 
     res.json({
       storyTitle: storyData.storyTitle,
@@ -182,13 +367,15 @@ async function generateStory(req: { body: Record<string, string> }, res: { json:
       storyType,
       subject,
       gradeLevel,
-      scenes: storyData.scenes,
+      scenes,
       isFallback: false,
     });
   } catch (err) {
     console.error("Story generation failed, using fallback:", err);
+    const fallback = JSON.parse(JSON.stringify(FALLBACK_STORY)) as typeof FALLBACK_STORY;
+    await attachFollowupImages(fallback.scenes as SceneData[], storyType);
     res.json({
-      ...FALLBACK_STORY,
+      ...fallback,
       storyType,
       subject,
       gradeLevel,

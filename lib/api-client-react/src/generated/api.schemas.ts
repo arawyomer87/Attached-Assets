@@ -46,6 +46,38 @@ export interface StoryChoice {
   text: string;
 }
 
+/**
+ * Short follow-up scene shown after a correct answer
+ */
+export interface SuccessScene {
+  title: string;
+  /** Story narration that celebrates and reinforces the concept */
+  narrativeText: string;
+  /** Prompt used to generate the success scene image */
+  imagePrompt: string;
+  /** Base64 data URL of the AI-generated success scene image */
+  imageUrl?: string;
+}
+
+/**
+ * Follow-up scene shown after a wrong answer with a check question
+ */
+export interface CorrectiveScene {
+  title: string;
+  /** Story narration that gently explains the concept */
+  narrativeText: string;
+  /** Prompt used to generate the corrective scene image */
+  imagePrompt: string;
+  /** A simpler check question testing the same concept */
+  followUpQuestion: string;
+  followUpChoices: StoryChoice[];
+  followUpCorrectChoice: string;
+  /** Warm response when the student gets the follow-up right */
+  followUpCorrectResponse: string;
+  /** Base64 data URL of the AI-generated corrective scene image */
+  imageUrl?: string;
+}
+
 export interface StoryScene {
   title: string;
   description: string;
@@ -59,6 +91,8 @@ export interface StoryScene {
   conceptTested: string;
   /** Base64 data URL of the AI-generated comic panel image */
   imageUrl?: string;
+  successScene: SuccessScene;
+  correctiveScene: CorrectiveScene;
 }
 
 export interface GeneratedStory {
