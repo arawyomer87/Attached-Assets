@@ -20,7 +20,7 @@ const PLACEHOLDER_IMAGE_SVG = Buffer.from(
 );
 const PLACEHOLDER_IMAGE_URL = `data:image/svg+xml;base64,${PLACEHOLDER_IMAGE_SVG.toString("base64")}`;
 
-const FALLBACK_STORY = {
+const FALLBACK_STORY_AR = {
   storyTitle: "مغامرة قطرة الماء الصغيرة",
   storySummary:
     "قطرة ماء صغيرة تسافر عبر دورة المياه وتتعلم كيف تعمل التبخر والتكثف والتساقط.",
@@ -139,7 +139,131 @@ const FALLBACK_STORY = {
   ],
 };
 
-function buildImagePrompt(sceneDescription: string, storyType: string, dialogue?: string): string {
+const FALLBACK_STORY_EN = {
+  storyTitle: "The Little Water Drop's Adventure",
+  storySummary:
+    "A tiny water drop travels through the water cycle and discovers how evaporation, condensation, and precipitation work.",
+  scenes: [
+    {
+      title: "The Warm Ocean",
+      description: "A water drop floats in the ocean as the sun blazes overhead.",
+      dialogue: "The drop wonders: Why do I feel lighter the hotter the sun gets?",
+      question: "What is happening to the water drop?",
+      choices: [
+        { id: "A", text: "It evaporates and turns into water vapor" },
+        { id: "B", text: "It sinks to the bottom of the ocean" },
+      ],
+      correctChoice: "A",
+      correctResponse: "Great job! The drop rises into the sky as invisible water vapor. The adventure begins!",
+      wrongResponse:
+        "The drop moves down, but notices the sun's heat pulling tiny droplets upward. It realizes that heat turns water into vapor.",
+      hint: "The sun's heat causes evaporation.",
+      conceptTested: "Evaporation",
+      successScene: {
+        title: "Rising to the Sky",
+        narrativeText:
+          "The drop soars joyfully into the warm air, waving goodbye to the waves as it becomes a glittering mist beneath the golden sun. The secret of evaporation is revealed!",
+        imagePrompt:
+          "A cheerful water droplet rising into the sky as shimmering vapor above a calm ocean, golden sunrays, joyful atmosphere",
+      },
+      correctiveScene: {
+        title: "A Whisper from the Sun",
+        narrativeText:
+          "The sun smiled gently and said: Look around you — my heat pulls tiny droplets upward and turns them into light vapor. We call this evaporation.",
+        imagePrompt:
+          "A friendly smiling sun above an ocean, light steam arrows rising from the water into the sky, warm colors, educational illustration",
+        followUpQuestion: "What causes water to turn into vapor?",
+        followUpChoices: [
+          { id: "A", text: "The sun's heat" },
+          { id: "B", text: "The darkness of night" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "Correct! The sun's heat is what turns liquid water into vapor.",
+      },
+    },
+    {
+      title: "The Cloud Castle",
+      description: "The drop reaches the cold sky and joins other tiny water droplets.",
+      dialogue: "The cloud guardian asks: What happens when water vapor cools down?",
+      question: "What is the name of this process?",
+      choices: [
+        { id: "A", text: "Condensation" },
+        { id: "B", text: "Melting" },
+      ],
+      correctChoice: "A",
+      correctResponse: "Excellent! The drop joins others and forms a beautiful fluffy cloud.",
+      wrongResponse:
+        "The drop looks around and sees water vapor turning into tiny liquid droplets. The guardian explains that this is condensation.",
+      hint: "Cooling water vapor forms liquid droplets.",
+      conceptTested: "Condensation",
+      successScene: {
+        title: "A Cloud is Born",
+        narrativeText:
+          "The tiny droplets embrace one another and form a soft white cloud. The drop laughs with joy as it watches the vapor become water right before its eyes.",
+        imagePrompt:
+          "A fluffy white cloud forming in a blue sky, tiny glowing droplets joining together, magical atmosphere, cheerful illustration",
+      },
+      correctiveScene: {
+        title: "The Guardian's Gentle Lesson",
+        narrativeText:
+          "The cloud guardian took the drop's hand gently and said: When vapor cools down, it returns to its liquid form as tiny droplets. This process is called condensation.",
+        imagePrompt:
+          "A gentle cloud guardian pointing at water vapor turning into tiny droplets in a cool blue sky, educational illustration",
+        followUpQuestion: "What happens when water vapor cools down?",
+        followUpChoices: [
+          { id: "A", text: "It turns into liquid water droplets" },
+          { id: "B", text: "It becomes fire" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "Excellent! Cooling vapor turns it into liquid water droplets.",
+      },
+    },
+    {
+      title: "Return to Earth",
+      description: "The cloud grows heavy and the drop prepares to fall back to earth.",
+      dialogue: "The drop wonders: How does water get back from the cloud to the ground?",
+      question: "What happens when a cloud becomes too heavy with water?",
+      choices: [
+        { id: "A", text: "The water falls as rain or snow" },
+        { id: "B", text: "The water disappears forever" },
+      ],
+      correctChoice: "A",
+      correctResponse: "Amazing! The drop falls as rain and returns to earth, completing the water cycle.",
+      wrongResponse:
+        "The drop waits, but the cloud grows heavier until droplets start to fall as rain. It learns that water returns through precipitation.",
+      hint: "Rain, snow, and hail are all forms of precipitation.",
+      conceptTested: "Precipitation",
+      successScene: {
+        title: "The Rain Dance",
+        narrativeText:
+          "The drop slides from the cloud and dances toward the earth with thousands of others, watering trees and flowers as it completes its wonderful cycle.",
+        imagePrompt:
+          "Gentle rain falling on a green blossoming field, glistening water droplets, soft rainbow, joyful atmosphere",
+      },
+      correctiveScene: {
+        title: "The Heavy Cloud",
+        narrativeText:
+          "The cloud became too heavy, and the droplets started falling together as gentle rain. This return to earth is called precipitation, and with it the water cycle is complete.",
+        imagePrompt:
+          "A full cloud releasing gentle raindrops over a green landscape, warm sky, soft lighting, educational illustration",
+        followUpQuestion: "How does water return from the clouds to the ground?",
+        followUpChoices: [
+          { id: "A", text: "As rain or snow" },
+          { id: "B", text: "As wind only" },
+        ],
+        followUpCorrectChoice: "A",
+        followUpCorrectResponse: "Great! Rain and snow are both forms of precipitation.",
+      },
+    },
+  ],
+};
+
+function buildImagePrompt(
+  sceneDescription: string,
+  storyType: string,
+  dialogue?: string,
+  language: string = "ar",
+): string {
   const styleMap: Record<string, string> = {
     Fantasy: "cinematic fantasy concept art with vivid colors and magical atmosphere",
     "Sci-Fi": "cinematic science fiction concept art with vivid neon colors and futuristic setting",
@@ -156,13 +280,9 @@ function buildImagePrompt(sceneDescription: string, storyType: string, dialogue?
     ? `The main character is speaking. Include one large comic speech bubble with a tail in the lower-center area of the final panel. The bubble must be white with a thick black border, rounded corners, and completely empty inside (no text, no letters, no words — leave the interior blank white for text overlay).`
     : `No speech bubbles or text in any panel.`;
 
-  return `Create 3 sequential comic panels side by side in a 16:9 horizontal layout showing this scene: ${sceneDescription}.
-
-Art style: ${style}.
-
-${dialogueLine}
-
-STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 12):
+  const culturalRules =
+    language === "ar"
+      ? `STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 12):
 - Female characters MUST wear full hijab and abaya at all times
 - Male characters wear traditional thobe or modest conservative clothing
 - Arabic/Middle Eastern appearance for all characters
@@ -170,7 +290,23 @@ STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 
 - NO dark, scary, or disturbing themes
 - Bright, cheerful, educational atmosphere
 - No written text or letters anywhere in the image
+- Each panel shows a different moment of the same scene in sequence`
+      : `STRICT CONTENT RULES (suitable for children under 12):
+- Characters wear culturally neutral, modern, modest clothing appropriate for the scene
+- Diverse and inclusive character appearances
+- NO violence, blood, or weapons of any kind
+- NO dark, scary, or disturbing themes
+- Bright, cheerful, educational atmosphere
+- No written text or letters anywhere in the image
 - Each panel shows a different moment of the same scene in sequence`;
+
+  return `Create 3 sequential comic panels side by side in a 16:9 horizontal layout showing this scene: ${sceneDescription}.
+
+Art style: ${style}.
+
+${dialogueLine}
+
+${culturalRules}`;
 }
 
 interface SuccessSceneData {
@@ -238,9 +374,9 @@ function validateScene(s: unknown): s is SceneData {
   );
 }
 
-async function renderSceneImage(prompt: string, storyType: string): Promise<string> {
+async function renderSceneImage(prompt: string, storyType: string, language: string = "ar"): Promise<string> {
   try {
-    const fullPrompt = buildImagePrompt(prompt, storyType, undefined);
+    const fullPrompt = buildImagePrompt(prompt, storyType, undefined, language);
     const buffer = await generateImageBuffer(fullPrompt, "1536x1024");
     return `data:image/png;base64,${buffer.toString("base64")}`;
   } catch (err) {
@@ -249,19 +385,19 @@ async function renderSceneImage(prompt: string, storyType: string): Promise<stri
   }
 }
 
-async function attachFollowupImages(scenes: SceneData[], storyType: string): Promise<void> {
+async function attachFollowupImages(scenes: SceneData[], storyType: string, language: string = "ar"): Promise<void> {
   const tasks: Promise<void>[] = [];
   scenes.forEach((scene) => {
     if (!scene.successScene.imageUrl) {
       tasks.push(
-        renderSceneImage(scene.successScene.imagePrompt, storyType).then((url) => {
+        renderSceneImage(scene.successScene.imagePrompt, storyType, language).then((url) => {
           scene.successScene.imageUrl = url;
         }),
       );
     }
     if (!scene.correctiveScene.imageUrl) {
       tasks.push(
-        renderSceneImage(scene.correctiveScene.imagePrompt, storyType).then((url) => {
+        renderSceneImage(scene.correctiveScene.imagePrompt, storyType, language).then((url) => {
           scene.correctiveScene.imageUrl = url;
         }),
       );
@@ -270,14 +406,14 @@ async function attachFollowupImages(scenes: SceneData[], storyType: string): Pro
   await Promise.all(tasks);
 }
 
-async function generateStory(
-  req: { body: Record<string, string> },
-  res: { json: (data: unknown) => void },
-) {
-  const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
-
-  try {
-    const prompt = `أنت مصمم قصص تعليمية متخصص.
+function buildArabicPrompt(
+  subject: string,
+  gradeLevel: string,
+  learningObjective: string,
+  storyType: string,
+  lessonContent: string,
+): string {
+  return `أنت مصمم قصص تعليمية متخصص.
 أنشئ قصة تفاعلية تعليمية قصيرة للطلاب باللغة العربية.
 
 المدخلات:
@@ -340,6 +476,94 @@ async function generateStory(
     }
   ]
 }`;
+}
+
+function buildEnglishPrompt(
+  subject: string,
+  gradeLevel: string,
+  learningObjective: string,
+  storyType: string,
+  lessonContent: string,
+): string {
+  return `You are a specialized educational story designer.
+Create a short interactive educational story for students in English.
+
+Inputs:
+Subject: ${subject}
+Grade Level: ${gradeLevel}
+Learning Objective: ${learningObjective}
+Story Type: ${storyType}
+Lesson Content: ${lessonContent}
+
+Create exactly 3 scenes. Each scene must include:
+- title: Scene title
+- description: Scene description
+- dialogue: Character dialogue
+- question: The question posed to the student
+- choices: Two choices (A and B)
+- correctChoice: The correct choice (A or B)
+- correctResponse: Story response for correct answer (positive and encouraging)
+- wrongResponse: A corrective narrative path for wrong answers — do NOT say "wrong answer", instead craft a story path that naturally helps the student understand the concept
+- hint: An educational hint
+- conceptTested: The concept being tested
+- successScene: A short scene played after a correct answer, celebrating and reinforcing the concept in the story (contains title, narrativeText, imagePrompt)
+- correctiveScene: A scene played after a wrong answer, continuing the story and gently explaining the concept, then posing a simpler follow-up question on the same concept (contains title, narrativeText, imagePrompt, followUpQuestion, followUpChoices [two choices A and B], followUpCorrectChoice, followUpCorrectResponse)
+
+Important:
+- Write everything in English
+- Do NOT say "wrong answer" — craft a corrective story path instead
+- imagePrompt must be a short visual description of the scene in a fun, child-friendly style (it will be used for image generation)
+- successScene must celebrate success, not merely repeat the question
+- correctiveScene must gently explain the concept then pose an easier question on the same concept
+- Return valid JSON only with this structure:
+{
+  "storyTitle": "",
+  "storySummary": "",
+  "scenes": [
+    {
+      "title": "",
+      "description": "",
+      "dialogue": "",
+      "question": "",
+      "choices": [{"id": "A", "text": ""}, {"id": "B", "text": ""}],
+      "correctChoice": "A",
+      "correctResponse": "",
+      "wrongResponse": "",
+      "hint": "",
+      "conceptTested": "",
+      "successScene": {
+        "title": "",
+        "narrativeText": "",
+        "imagePrompt": ""
+      },
+      "correctiveScene": {
+        "title": "",
+        "narrativeText": "",
+        "imagePrompt": "",
+        "followUpQuestion": "",
+        "followUpChoices": [{"id": "A", "text": ""}, {"id": "B", "text": ""}],
+        "followUpCorrectChoice": "A",
+        "followUpCorrectResponse": ""
+      }
+    }
+  ]
+}`;
+}
+
+async function generateStory(req: { body: Record<string, string> }, res: { json: (data: unknown) => void }) {
+  const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
+  const language = req.body.language === "en" ? "en" : "ar";
+
+  try {
+    const prompt =
+      language === "en"
+        ? buildEnglishPrompt(subject, gradeLevel, learningObjective, storyType, lessonContent)
+        : buildArabicPrompt(subject, gradeLevel, learningObjective, storyType, lessonContent);
+
+    const systemMessage =
+      language === "en"
+        ? "You are an educational story designer. Return valid JSON only with no additional text."
+        : "أنت مصمم قصص تعليمية. أعِد JSON صالحاً فقط بدون أي نص إضافي.";
 
     const completion = await openai.chat.completions.create({
       model: "gpt-5.4",
@@ -347,7 +571,7 @@ async function generateStory(
       messages: [
         {
           role: "system",
-          content: "أنت مصمم قصص تعليمية. أعِد JSON صالحاً فقط بدون أي نص إضافي.",
+          content: systemMessage,
         },
         { role: "user", content: prompt },
       ],
@@ -364,7 +588,7 @@ async function generateStory(
     }
 
     const scenes = storyData.scenes as SceneData[];
-    await attachFollowupImages(scenes, storyType);
+    await attachFollowupImages(scenes, storyType, language);
 
     res.json({
       storyTitle: storyData.storyTitle,
@@ -377,8 +601,10 @@ async function generateStory(
     });
   } catch (err) {
     console.error("Story generation failed, using fallback:", err);
-    const fallback = JSON.parse(JSON.stringify(FALLBACK_STORY)) as typeof FALLBACK_STORY;
-    await attachFollowupImages(fallback.scenes as SceneData[], storyType);
+    const fallback = JSON.parse(
+      JSON.stringify(language === "en" ? FALLBACK_STORY_EN : FALLBACK_STORY_AR),
+    ) as typeof FALLBACK_STORY_AR;
+    await attachFollowupImages(fallback.scenes as SceneData[], storyType, language);
     res.json({
       ...fallback,
       storyType,
@@ -397,9 +623,10 @@ async function generateSceneImage(
   },
 ) {
   const { sceneDescription, storyType, dialogue } = req.body;
+  const language = req.body.language === "en" ? "en" : "ar";
 
   try {
-    const imagePrompt = buildImagePrompt(sceneDescription, storyType, dialogue || undefined);
+    const imagePrompt = buildImagePrompt(sceneDescription, storyType, dialogue || undefined, language);
     const imageBuffer = await generateImageBuffer(imagePrompt, "1536x1024");
     const imageUrl = `data:image/png;base64,${imageBuffer.toString("base64")}`;
     res.json({ imageUrl });
@@ -415,7 +642,7 @@ async function generateSceneImage(
 router.post("/stories/generate", async (req, res) => {
   const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
   if (!subject || !gradeLevel || !learningObjective || !storyType || !lessonContent) {
-    res.status(400).json({ error: "جميع الحقول مطلوبة" });
+    res.status(400).json({ error: "All fields are required" });
     return;
   }
   await generateStory(req, res);
@@ -425,7 +652,7 @@ router.post("/stories/generate", async (req, res) => {
 router.post("/stories/scene-image", async (req, res) => {
   const { sceneDescription, storyType } = req.body;
   if (!sceneDescription || !storyType) {
-    res.status(400).json({ error: "sceneDescription و storyType مطلوبان" });
+    res.status(400).json({ error: "sceneDescription and storyType are required" });
     return;
   }
   await generateSceneImage(req, res);
@@ -435,7 +662,7 @@ router.post("/stories/scene-image", async (req, res) => {
 router.post("/generate-story", async (req, res) => {
   const { subject, gradeLevel, learningObjective, storyType, lessonContent } = req.body;
   if (!subject || !gradeLevel || !learningObjective || !storyType || !lessonContent) {
-    res.status(400).json({ error: "جميع الحقول مطلوبة" });
+    res.status(400).json({ error: "All fields are required" });
     return;
   }
   await generateStory(req, res);

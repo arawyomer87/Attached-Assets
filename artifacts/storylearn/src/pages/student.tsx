@@ -15,6 +15,8 @@ import type {
   SuccessScene,
   CorrectiveScene,
 } from "@workspace/api-client-react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translate } from "@/lib/translations";
 
 type ImageKey = string;
 type SceneView = "scene" | "followup";
@@ -47,6 +49,9 @@ export default function StudentPortal() {
 
   const [sceneImages, setSceneImages] = useState<Record<ImageKey, string | null | undefined>>({});
 
+  const { language, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
+
   useEffect(() => {
     const active = getActiveStory();
     if (!active) return;
@@ -70,13 +75,16 @@ export default function StudentPortal() {
     });
     setSceneImages(initialImages);
 
+    const storyLanguage = (active as GeneratedStory & { language?: string }).language ?? "ar";
+
     active.scenes.forEach((scene, idx) => {
       if (!scene.imageUrl) {
         generateSceneImage({
           sceneDescription: scene.description,
           storyType: active.storyType,
           dialogue: scene.dialogue || undefined,
-        })
+          language: storyLanguage,
+        } as Parameters<typeof generateSceneImage>[0])
           .then((result) => {
             setSceneImages((prev) => ({ ...prev, [mainKey(idx)]: result.imageUrl }));
           })
@@ -89,7 +97,8 @@ export default function StudentPortal() {
         generateSceneImage({
           sceneDescription: scene.successScene.imagePrompt,
           storyType: active.storyType,
-        })
+          language: storyLanguage,
+        } as Parameters<typeof generateSceneImage>[0])
           .then((result) => {
             setSceneImages((prev) => ({ ...prev, [successKey(idx)]: result.imageUrl }));
           })
@@ -102,7 +111,8 @@ export default function StudentPortal() {
         generateSceneImage({
           sceneDescription: scene.correctiveScene.imagePrompt,
           storyType: active.storyType,
-        })
+          language: storyLanguage,
+        } as Parameters<typeof generateSceneImage>[0])
           .then((result) => {
             setSceneImages((prev) => ({ ...prev, [correctiveKey(idx)]: result.imageUrl }));
           })
@@ -198,25 +208,26 @@ export default function StudentPortal() {
 
   if (!story) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-secondary/10 p-4">
+      <div
+        className="min-h-[100dvh] flex flex-col items-center justify-center bg-secondary/10 p-4"
+        dir={isRTL ? "rtl" : "ltr"}
+      >
         <Card className="max-w-md w-full text-center p-8 border-secondary/20 shadow-lg">
           <BookOpen className="w-16 h-16 mx-auto mb-4 text-secondary opacity-50" />
           <h2 className="text-2xl font-bold mb-4 text-foreground">
-            {legacyStory ? "هذه القصة بحاجة إلى تحديث" : "لا توجد قصة متاحة"}
+            {legacyStory ? tr("student.legacyStory.title") : tr("student.noStory.title")}
           </h2>
           <p className="text-muted-foreground mb-8">
-            {legacyStory
-              ? "تم تحديث التطبيق ليعرض مشاهد متابعة بعد كل إجابة. يرجى من المعلم إعادة إنشاء القصة من بوابة المعلم لتفعيل المغامرة الكاملة."
-              : "يرجى من المعلم إنشاء وتفعيل قصة من بوابة المعلم أولاً."}
+            {legacyStory ? tr("student.legacyStory.desc") : tr("student.noStory.desc")}
           </p>
           <div className="space-y-3">
             <Link href="/">
-              <Button variant="outline" className="w-full">العودة للرئيسية</Button>
+              <Button variant="outline" className="w-full">{tr("student.backHome")}</Button>
             </Link>
             <Link href="/scoreboard">
               <Button variant="ghost" className="w-full gap-2">
                 <Trophy className="w-4 h-4" />
-                عرض لوحة النتائج
+                {tr("student.viewScoreboard")}
               </Button>
             </Link>
           </div>
@@ -227,7 +238,10 @@ export default function StudentPortal() {
 
   if (!hasStarted) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-to-b from-secondary/20 to-accent/20 p-4">
+      <div
+        className="min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-to-b from-secondary/20 to-accent/20 p-4"
+        dir={isRTL ? "rtl" : "ltr"}
+      >
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -247,12 +261,14 @@ export default function StudentPortal() {
 
               <form onSubmit={handleStart} className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-lg font-medium block text-center">ما اسمك يا بطل؟</label>
+                  <label className="text-lg font-medium block text-center">
+                    {tr("student.namePrompt")}
+                  </label>
                   <Input
                     autoFocus
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="اكتب اسمك هنا..."
+                    placeholder={tr("student.namePlaceholder")}
                     className="text-center text-lg py-6 bg-muted/50 border-secondary/30 focus-visible:ring-secondary"
                   />
                 </div>
@@ -261,7 +277,7 @@ export default function StudentPortal() {
                   disabled={!studentName.trim()}
                   className="w-full py-6 text-lg bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-md"
                 >
-                  ابدأ المغامرة
+                  {tr("student.startAdventure")}
                 </Button>
               </form>
 
@@ -269,7 +285,7 @@ export default function StudentPortal() {
                 <Link href="/scoreboard">
                   <Button variant="ghost" className="w-full gap-2 text-muted-foreground">
                     <Trophy className="w-4 h-4" />
-                    عرض لوحة النتائج
+                    {tr("student.viewScoreboard")}
                   </Button>
                 </Link>
               </div>
@@ -298,6 +314,7 @@ export default function StudentPortal() {
         storyTitle={story.storyTitle}
         onFollowupChoice={handleFollowupChoice}
         onContinue={advanceToNextScene}
+        language={language}
       />
     );
   }
@@ -307,7 +324,7 @@ export default function StudentPortal() {
   const imageUrl = typeof currentImageState === "string" ? currentImageState : null;
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir="rtl">
+    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir={isRTL ? "rtl" : "ltr"}>
       <AnimatePresence mode="wait">
         <motion.div
           key={`scene-${currentSceneIndex}`}
@@ -354,7 +371,7 @@ export default function StudentPortal() {
           <Link href="/scoreboard">
             <button className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs border border-white/10 flex items-center gap-1.5 hover:bg-black/60 transition-colors shadow-lg">
               <Trophy className="w-3 h-3 text-amber-400" />
-              النتائج
+              {tr("common.results")}
             </button>
           </Link>
           <div className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs border border-white/10 shadow-lg">
@@ -390,7 +407,7 @@ export default function StudentPortal() {
                 >
                   <p
                     className="text-sm font-extrabold text-stone-900 text-center leading-relaxed line-clamp-3"
-                    dir="rtl"
+                    dir={isRTL ? "rtl" : "ltr"}
                   >
                     &ldquo;{currentScene.dialogue}&rdquo;
                   </p>
@@ -421,7 +438,7 @@ export default function StudentPortal() {
             <div className="mx-3 mb-3 rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/60 bg-black/45 backdrop-blur-md">
               <div className="px-4 pt-3 pb-1 flex items-center justify-between border-b border-white/5">
                 <span className="text-xs text-stone-400">
-                  المشهد {currentSceneIndex + 1} من {totalScenes}
+                  {tr("student.scene")} {currentSceneIndex + 1} {tr("student.of")} {totalScenes}
                 </span>
                 <div className="flex gap-1">
                   {Array.from({ length: totalScenes }).map((_, i) => (
@@ -465,7 +482,7 @@ export default function StudentPortal() {
                       whileTap={!selectedChoiceId ? { scale: 0.985 } : {}}
                       disabled={!!selectedChoiceId}
                       onClick={() => handleChoice(choice.id, isCorrectChoice, currentScene)}
-                      className={`w-full text-right px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                      className={`w-full ${isRTL ? "text-right" : "text-left"} px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
                         btnState === "default"
                           ? "bg-white/8 border-white/15 hover:border-amber-400/70 hover:bg-white/12 text-stone-100"
                           : btnState === "correct"
@@ -500,7 +517,7 @@ export default function StudentPortal() {
                       className="w-full text-center text-amber-400/50 hover:text-amber-400 text-xs py-1.5 flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
-                      اعرض تلميحاً
+                      {tr("student.showHint")}
                     </button>
                   )}
                 </div>
@@ -528,6 +545,7 @@ interface FollowupViewProps {
   storyTitle: string;
   onFollowupChoice: (choiceId: string) => void;
   onContinue: () => void;
+  language: "ar" | "en";
 }
 
 function FollowupView({
@@ -543,7 +561,10 @@ function FollowupView({
   storyTitle,
   onFollowupChoice,
   onContinue,
+  language,
 }: FollowupViewProps) {
+  const tr = (key: string) => translate(key, language);
+  const isRTL = language === "ar";
   const isSuccess = kind === "success";
   const scene = isSuccess ? success : corrective;
   const imageState = isSuccess ? successImage : correctiveImage;
@@ -559,7 +580,7 @@ function FollowupView({
     : "bg-amber-500/20 border-amber-400/40 text-amber-200";
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir="rtl">
+    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir={isRTL ? "rtl" : "ltr"}>
       <AnimatePresence mode="wait">
         <motion.div
           key={`fu-${kind}-${sceneIndex}`}
@@ -606,7 +627,7 @@ function FollowupView({
         </h2>
         <div className="flex items-center gap-2">
           <div className={`px-3 py-1.5 rounded-full backdrop-blur-md text-xs border shadow-lg ${badgeBg}`}>
-            {isSuccess ? "ممتاز!" : "لحظة شرح"}
+            {isSuccess ? tr("student.excellent") : tr("student.explanationMoment")}
           </div>
           <div className="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs border border-white/10 shadow-lg">
             {studentName}
@@ -659,7 +680,7 @@ function FollowupView({
                   onClick={onContinue}
                   className="w-full gap-2 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold shadow-lg"
                 >
-                  متابعة
+                  {tr("common.continue")}
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
               </div>
@@ -691,7 +712,7 @@ function FollowupView({
                         whileTap={!followupChoiceId ? { scale: 0.985 } : {}}
                         disabled={!!followupChoiceId}
                         onClick={() => onFollowupChoice(choice.id)}
-                        className={`w-full text-right px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
+                        className={`w-full ${isRTL ? "text-right" : "text-left"} px-4 py-3 rounded-xl border text-sm font-medium transition-all ${
                           btnState === "default"
                             ? "bg-white/10 border-amber-300/40 hover:border-amber-300/80 hover:bg-white/15 text-stone-100"
                             : btnState === "correct"
@@ -720,14 +741,14 @@ function FollowupView({
                       <p className="text-xs text-amber-100 leading-relaxed">
                         {followupChoiceId === corrective.followUpCorrectChoice
                           ? corrective.followUpCorrectResponse
-                          : "لا بأس، الأهم أنك تحاول. سنكمل المغامرة معاً."}
+                          : tr("student.keepTrying")}
                       </p>
                     </div>
                     <Button
                       onClick={onContinue}
                       className="w-full gap-2 bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold shadow-lg"
                     >
-                      متابعة
+                      {tr("common.continue")}
                       <ArrowLeft className="w-4 h-4" />
                     </Button>
                   </motion.div>

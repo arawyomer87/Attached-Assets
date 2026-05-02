@@ -2,10 +2,27 @@ import { Link } from "wouter";
 import { BookOpen, GraduationCap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translate } from "@/lib/translations";
 
 export default function Landing() {
+  const { language, toggleLanguage, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
+
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-primary/15 p-4">
+    <div
+      className="min-h-[100dvh] w-full flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-primary/15 p-4"
+      dir={isRTL ? "rtl" : "ltr"}
+    >
+      <div className="absolute top-4 right-4">
+        <button
+          onClick={toggleLanguage}
+          className="px-4 py-1.5 rounded-full border border-primary/30 bg-background text-sm font-semibold text-primary hover:bg-primary/10 transition-colors shadow-sm"
+        >
+          {language === "ar" ? "EN" : "عر"}
+        </button>
+      </div>
+
       <div className="text-center mb-12">
         <div className="flex justify-center mb-6">
           <img
@@ -15,7 +32,7 @@ export default function Landing() {
           />
         </div>
         <p className="text-xl text-muted-foreground max-w-lg mx-auto">
-          منصة تعليمية تحول الدروس إلى قصص تفاعلية مشوقة
+          {tr("landing.subtitle")}
         </p>
       </div>
 
@@ -27,8 +44,10 @@ export default function Landing() {
                 <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                   <GraduationCap className="w-10 h-10 text-primary group-hover:text-primary-foreground" />
                 </div>
-                <h2 className="text-3xl font-bold text-primary mb-2">بوابة المعلم</h2>
-                <p className="text-muted-foreground">صمم قصصاً تعليمية وتتبع تقدم طلابك</p>
+                <h2 className="text-3xl font-bold text-primary mb-2">
+                  {tr("landing.teacher.title")}
+                </h2>
+                <p className="text-muted-foreground">{tr("landing.teacher.desc")}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -41,8 +60,10 @@ export default function Landing() {
                 <div className="w-20 h-20 rounded-full bg-secondary/10 flex items-center justify-center mb-6 group-hover:bg-secondary group-hover:text-secondary-foreground transition-colors">
                   <BookOpen className="w-10 h-10 text-secondary group-hover:text-secondary-foreground" />
                 </div>
-                <h2 className="text-3xl font-bold text-secondary mb-2">بوابة الطالب</h2>
-                <p className="text-muted-foreground">ادخل عالم القصة وابدأ مغامرتك التعليمية</p>
+                <h2 className="text-3xl font-bold text-secondary mb-2">
+                  {tr("landing.student.title")}
+                </h2>
+                <p className="text-muted-foreground">{tr("landing.student.desc")}</p>
               </CardContent>
             </Card>
           </motion.div>

@@ -38,16 +38,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import { setActiveStory } from "@/lib/store";
 import type { PersistedStory } from "@/lib/store";
 import ScoreboardTable from "./scoreboard";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translate } from "@/lib/translations";
 
-const storyFormSchema = z.object({
-  subject: z.string().min(2, "يرجى إدخال المادة"),
-  gradeLevel: z.string().min(2, "يرجى اختيار المرحلة الدراسية"),
-  learningObjective: z.string().min(5, "يرجى إدخال الهدف التعليمي"),
-  storyType: z.enum(["Fantasy", "Sci-Fi", "Crime", "Investigation", "Dream World", "Anime"]),
-  lessonContent: z.string().min(10, "يرجى إدخال محتوى الدرس"),
-});
+const makeStoryFormSchema = (lang: "ar" | "en") =>
+  z.object({
+    subject: z.string().min(2, translate("form.subject.error", lang)),
+    gradeLevel: z.string().min(1, translate("form.gradeLevel.error", lang)),
+    learningObjective: z.string().min(5, translate("form.objective.error", lang)),
+    storyType: z.enum(["Fantasy", "Sci-Fi", "Crime", "Investigation", "Dream World", "Anime"]),
+    lessonContent: z.string().min(10, translate("form.lessonContent.error", lang)),
+  });
 
-type StoryFormValues = z.infer<typeof storyFormSchema>;
+type StoryFormValues = z.infer<ReturnType<typeof makeStoryFormSchema>>;
+
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 export default function TeacherPortal() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -57,6 +62,9 @@ export default function TeacherPortal() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  const { language, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
+  const locale = language === "ar" ? "ar-SA" : "en-US";
 
   const { data: lessons = [], isLoading: isLoadingLessons } = useListLessons();
 
@@ -108,8 +116,8 @@ export default function TeacherPortal() {
         setPreviewStory(data);
         setSceneImageUrls({});
         toast({
-          title: "تم الإنشاء بنجاح",
-          description: "تم توليد القصة التفاعلية. جاري تحميل الصور...",
+          title: tr("teacher.generatedSuccess"),
+          description: tr("teacher.generatedDesc"),
         });
 
         setIsSavingToDB(true);
@@ -132,12 +140,14 @@ export default function TeacherPortal() {
       onError: () => {
         toast({
           variant: "destructive",
-          title: "خطأ",
-          description: "حدث خطأ أثناء توليد القصة",
+          title: tr("teacher.error"),
+          description: tr("teacher.errorDesc"),
         });
       },
     },
   });
+
+  const storyFormSchema = makeStoryFormSchema(language);
 
   const form = useForm<StoryFormValues>({
     resolver: zodResolver(storyFormSchema),
@@ -151,7 +161,7 @@ export default function TeacherPortal() {
   });
 
   const onSubmit = (data: StoryFormValues) => {
-    generateMutation.mutate({ data });
+    generateMutation.mutate({ data: { ...data, language } as typeof data });
   };
 
   const handleShare = (story: LessonRecord | GeneratedStory) => {
@@ -172,22 +182,22 @@ export default function TeacherPortal() {
   const isPending = generateMutation.isPending || isSavingToDB;
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className="min-h-[100dvh] bg-background" dir={isRTL ? "rtl" : "ltr"}>
       <header className="bg-primary text-primary-foreground border-b sticky top-0 z-10 shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-white/20 p-2 rounded-lg">
               <GraduationCapIcon className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-bold">بوابة المعلم</h1>
+            <h1 className="text-xl font-bold">{tr("teacher.header")}</h1>
           </div>
           <Link href="/">
             <Button
               variant="ghost"
               className="text-primary-foreground hover:bg-white/20 hover:text-white"
             >
-              <ArrowRight className="ml-2 w-4 h-4" />
-              العودة للرئيسية
+              <ArrowRight className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
+              {tr("common.back")}
             </Button>
           </Link>
         </div>
@@ -195,7 +205,7 @@ export default function TeacherPortal() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-3xl font-bold text-foreground">لوحة التحكم</h2>
+          <h2 className="text-3xl font-bold text-foreground">{tr("teacher.dashboard")}</h2>
 
           <Dialog
             open={isDialogOpen}
@@ -210,15 +220,15 @@ export default function TeacherPortal() {
             <DialogTrigger asChild>
               <Button size="lg" className="gap-2">
                 <Plus className="w-5 h-5" />
-                إنشاء قصة جديدة
+                {tr("teacher.newStory")}
               </Button>
             </DialogTrigger>
             <DialogContent
               className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto"
-              dir="rtl"
+              dir={isRTL ? "rtl" : "ltr"}
             >
               <DialogHeader>
-                <DialogTitle className="text-2xl">توليد قصة تفاعلية جديدة</DialogTitle>
+                <DialogTitle className="text-2xl">{tr("teacher.generateTitle")}</DialogTitle>
               </DialogHeader>
 
               {previewStory ? (
@@ -235,7 +245,7 @@ export default function TeacherPortal() {
                     </div>
                     <div className="space-y-3">
                       <h4 className="font-semibold">
-                        المشاهد ({previewStory.scenes.length}):
+                        {tr("teacher.scenes")} ({previewStory.scenes.length}):
                       </h4>
                       {previewStory.scenes.map((scene, idx) => {
                         const imgUrl = sceneImageUrls[idx];
@@ -272,7 +282,7 @@ export default function TeacherPortal() {
                   )}
                   <div className="flex justify-end gap-3">
                     <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-                      إغلاق
+                      {tr("common.close")}
                     </Button>
                     <Button
                       onClick={() => handleShare(previewStory)}
@@ -280,7 +290,7 @@ export default function TeacherPortal() {
                       className="gap-2"
                     >
                       <Share2 className="w-4 h-4" />
-                      مشاركة مع الطلاب
+                      {tr("teacher.shareWithStudents")}
                     </Button>
                   </div>
                 </div>
@@ -296,9 +306,9 @@ export default function TeacherPortal() {
                         name="subject"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>المادة</FormLabel>
+                            <FormLabel>{tr("form.subject")}</FormLabel>
                             <FormControl>
-                              <Input placeholder="مثال: العلوم، الرياضيات..." {...field} />
+                              <Input placeholder={tr("form.subject.placeholder")} {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -309,33 +319,23 @@ export default function TeacherPortal() {
                         name="gradeLevel"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>المرحلة الدراسية</FormLabel>
+                            <FormLabel>{tr("form.gradeLevel")}</FormLabel>
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value}
                             >
                               <FormControl>
                                 <SelectTrigger>
-                                  <SelectValue placeholder="اختر المرحلة" />
+                                  <SelectValue placeholder={tr("form.gradeLevel.placeholder")} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {[
-                                  "الصف الأول",
-                                  "الصف الثاني",
-                                  "الصف الثالث",
-                                  "الصف الرابع",
-                                  "الصف الخامس",
-                                  "الصف السادس",
-                                  "الصف السابع",
-                                  "الصف الثامن",
-                                  "الصف التاسع",
-                                  "الصف العاشر",
-                                  "الصف الحادي عشر",
-                                  "الصف الثاني عشر",
-                                ].map((grade) => (
-                                  <SelectItem key={grade} value={grade}>
-                                    {grade}
+                                {GRADES.map((grade) => (
+                                  <SelectItem
+                                    key={grade}
+                                    value={translate(`grade.${grade}`, language)}
+                                  >
+                                    {translate(`grade.${grade}`, language)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -351,10 +351,10 @@ export default function TeacherPortal() {
                       name="learningObjective"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>الهدف التعليمي</FormLabel>
+                          <FormLabel>{tr("form.objective")}</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="ماذا سيتعلم الطالب من هذه القصة؟"
+                              placeholder={tr("form.objective.placeholder")}
                               {...field}
                             />
                           </FormControl>
@@ -368,23 +368,23 @@ export default function TeacherPortal() {
                       name="storyType"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>نوع القصة</FormLabel>
+                          <FormLabel>{tr("form.storyType")}</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="اختر النوع" />
+                                <SelectValue placeholder={tr("form.storyType.placeholder")} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Fantasy">خيالي</SelectItem>
-                              <SelectItem value="Sci-Fi">خيال علمي</SelectItem>
-                              <SelectItem value="Crime">جريمة</SelectItem>
-                              <SelectItem value="Investigation">تحقيق</SelectItem>
-                              <SelectItem value="Dream World">عالم الأحلام</SelectItem>
-                              <SelectItem value="Anime">أنيمي</SelectItem>
+                              <SelectItem value="Fantasy">{tr("storyType.Fantasy")}</SelectItem>
+                              <SelectItem value="Sci-Fi">{tr("storyType.Sci-Fi")}</SelectItem>
+                              <SelectItem value="Crime">{tr("storyType.Crime")}</SelectItem>
+                              <SelectItem value="Investigation">{tr("storyType.Investigation")}</SelectItem>
+                              <SelectItem value="Dream World">{tr("storyType.DreamWorld")}</SelectItem>
+                              <SelectItem value="Anime">{tr("storyType.Anime")}</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -397,11 +397,11 @@ export default function TeacherPortal() {
                       name="lessonContent"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>محتوى الدرس</FormLabel>
+                          <FormLabel>{tr("form.lessonContent")}</FormLabel>
                           <FormControl>
                             <Textarea
                               className="min-h-[120px]"
-                              placeholder="اكتب المفاهيم، المعادلات، أو المعلومات التي يجب أن تتضمنها القصة..."
+                              placeholder={tr("form.lessonContent.placeholder")}
                               {...field}
                             />
                           </FormControl>
@@ -421,7 +421,7 @@ export default function TeacherPortal() {
                         ) : (
                           <Sparkles className="w-4 h-4" />
                         )}
-                        {isPending ? "جاري التوليد..." : "توليد القصة التفاعلية"}
+                        {isPending ? tr("teacher.generating") : tr("teacher.generate")}
                       </Button>
                     </div>
                   </form>
@@ -437,15 +437,15 @@ export default function TeacherPortal() {
               value="stories"
               className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
             >
-              <BookOpen className="w-4 h-4 ml-2" />
-              قصصي
+              <BookOpen className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
+              {tr("teacher.tab.stories")}
             </TabsTrigger>
             <TabsTrigger
               value="scoreboard"
               className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
             >
-              <Trophy className="w-4 h-4 ml-2" />
-              لوحة النتائج
+              <Trophy className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
+              {tr("teacher.tab.scoreboard")}
             </TabsTrigger>
           </TabsList>
 
@@ -472,10 +472,10 @@ export default function TeacherPortal() {
               <div className="text-center py-20 bg-background rounded-xl border border-dashed border-muted-foreground/30">
                 <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
                 <h3 className="text-xl font-medium text-muted-foreground mb-2">
-                  لا توجد قصص بعد
+                  {tr("teacher.noStories.title")}
                 </h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  قم بإنشاء أول قصة تفاعلية لطلابك لبدء رحلة التعلم.
+                  {tr("teacher.noStories.desc")}
                 </p>
               </div>
             ) : (
@@ -495,7 +495,7 @@ export default function TeacherPortal() {
                         </Badge>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">
-                            {new Date(story.createdAt).toLocaleDateString("ar-SA")}
+                            {new Date(story.createdAt).toLocaleDateString(locale)}
                           </span>
                           <Button
                             variant="ghost"
@@ -503,7 +503,7 @@ export default function TeacherPortal() {
                             className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDelete(story.id)}
                             disabled={deleteLessonMutation.isPending}
-                            title="حذف القصة"
+                            title={tr("teacher.deleteStory")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
@@ -528,7 +528,7 @@ export default function TeacherPortal() {
                         className="w-full gap-2 mt-4 group-hover:bg-primary"
                       >
                         <Play className="w-4 h-4" />
-                        تشغيل للطلاب
+                        {tr("teacher.runForStudents")}
                       </Button>
                     </CardFooter>
                   </Card>
@@ -540,9 +540,9 @@ export default function TeacherPortal() {
           <TabsContent value="scoreboard" className="mt-0">
             <Card>
               <CardHeader>
-                <CardTitle>نتائج الطلاب</CardTitle>
+                <CardTitle>{tr("scoreboard.studentResults")}</CardTitle>
                 <CardDescription>
-                  تتبع أداء وتقدم طلابك في القصص التعليمية
+                  {tr("scoreboard.desc")}
                 </CardDescription>
               </CardHeader>
               <CardContent>

@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Trophy, ArrowRight, Medal, Calendar, ShieldAlert, Star } from "lucide-react";
+import { Trophy, ArrowRight, Medal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { getScores, ScoreEntry } from "@/lib/store";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translate } from "@/lib/translations";
 
 export default function ScoreboardTable() {
   const [scores, setScores] = useState<ScoreEntry[]>([]);
+  const { language, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
+  const locale = language === "ar" ? "ar-SA" : "en-US";
 
   useEffect(() => {
     setScores(getScores());
@@ -17,24 +22,24 @@ export default function ScoreboardTable() {
     return (
       <div className="text-center py-16 text-muted-foreground bg-muted/20 rounded-lg border border-dashed">
         <Trophy className="w-12 h-12 mx-auto mb-3 opacity-20" />
-        <p className="text-lg font-medium">لا توجد نتائج بعد</p>
-        <p className="text-sm">ستظهر نتائج الطلاب هنا بعد إكمالهم للقصص.</p>
+        <p className="text-lg font-medium">{tr("scoreboard.noResults")}</p>
+        <p className="text-sm">{tr("scoreboard.noResults.desc")}</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border bg-card overflow-hidden">
+    <div className="rounded-md border bg-card overflow-hidden" dir={isRTL ? "rtl" : "ltr"}>
       <Table>
         <TableHeader className="bg-muted/50">
           <TableRow>
-            <TableHead className="w-[80px] text-right">الرتبة</TableHead>
-            <TableHead className="text-right">الاسم</TableHead>
-            <TableHead className="text-right">القصة</TableHead>
-            <TableHead className="text-right">النتيجة</TableHead>
-            <TableHead className="text-center">صحيحة</TableHead>
-            <TableHead className="text-center">مسارات تصحيحية</TableHead>
-            <TableHead className="text-left">التاريخ</TableHead>
+            <TableHead className="w-[80px] text-right">{tr("scoreboard.col.rank")}</TableHead>
+            <TableHead className="text-right">{tr("scoreboard.col.name")}</TableHead>
+            <TableHead className="text-right">{tr("scoreboard.col.story")}</TableHead>
+            <TableHead className="text-right">{tr("scoreboard.col.score")}</TableHead>
+            <TableHead className="text-center">{tr("scoreboard.col.correct")}</TableHead>
+            <TableHead className="text-center">{tr("scoreboard.col.corrective")}</TableHead>
+            <TableHead className="text-left">{tr("scoreboard.col.date")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -64,7 +69,7 @@ export default function ScoreboardTable() {
                 )}
               </TableCell>
               <TableCell className="text-left text-sm text-muted-foreground">
-                {new Date(score.completedAt).toLocaleDateString('ar-SA')}
+                {new Date(score.completedAt).toLocaleDateString(locale)}
               </TableCell>
             </TableRow>
           ))}
@@ -75,18 +80,21 @@ export default function ScoreboardTable() {
 }
 
 export function ScoreboardPage() {
+  const { language, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
+
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className="min-h-[100dvh] bg-background" dir={isRTL ? "rtl" : "ltr"}>
       <header className="bg-primary text-primary-foreground border-b sticky top-0 z-10 shadow-md">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Trophy className="w-6 h-6 text-yellow-400" />
-            <h1 className="text-xl font-bold">لوحة النتائج والشرف</h1>
+            <h1 className="text-xl font-bold">{tr("scoreboard.title")}</h1>
           </div>
           <Link href="/teacher">
             <Button variant="ghost" className="text-white hover:bg-white/20">
-              <ArrowRight className="ml-2 w-4 h-4" />
-              بوابة المعلم
+              <ArrowRight className={`w-4 h-4 ${isRTL ? "ml-2" : "mr-2"}`} />
+              {tr("scoreboard.backToTeacher")}
             </Button>
           </Link>
         </div>

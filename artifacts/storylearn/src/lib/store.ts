@@ -3,6 +3,7 @@ import type { GeneratedStory } from "@workspace/api-client-react";
 export interface PersistedStory extends GeneratedStory {
   id: string;
   createdAt: string;
+  language?: string;
 }
 
 export interface ScoreEntry {
@@ -37,7 +38,7 @@ export const getStories = (): PersistedStory[] => {
   return data ? JSON.parse(data) : [];
 };
 
-export const saveStory = (story: GeneratedStory): PersistedStory => {
+export const saveStory = (story: GeneratedStory & { language?: string }): PersistedStory => {
   const stories = getStories();
   const newStory: PersistedStory = {
     ...story,

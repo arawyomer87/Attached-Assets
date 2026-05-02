@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getLatestReport, getStudentRank, ReportData } from "@/lib/store";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translate } from "@/lib/translations";
 
-function RankDisplay({ rank }: { rank: number }) {
+function RankDisplay({ rank, language }: { rank: number; language: "ar" | "en" }) {
+  const tr = (key: string) => translate(key, language);
   if (rank === 1) {
     return (
       <div className="flex flex-col items-center gap-1">
         <Medal className="w-10 h-10 text-yellow-500 drop-shadow" />
-        <span className="text-sm font-bold text-yellow-700">المركز الأول</span>
+        <span className="text-sm font-bold text-yellow-700">{tr("report.rank.first")}</span>
       </div>
     );
   }
@@ -19,7 +22,7 @@ function RankDisplay({ rank }: { rank: number }) {
     return (
       <div className="flex flex-col items-center gap-1">
         <Medal className="w-10 h-10 text-gray-400 drop-shadow" />
-        <span className="text-sm font-bold text-gray-600">المركز الثاني</span>
+        <span className="text-sm font-bold text-gray-600">{tr("report.rank.second")}</span>
       </div>
     );
   }
@@ -27,14 +30,14 @@ function RankDisplay({ rank }: { rank: number }) {
     return (
       <div className="flex flex-col items-center gap-1">
         <Medal className="w-10 h-10 text-amber-700 drop-shadow" />
-        <span className="text-sm font-bold text-amber-900">المركز الثالث</span>
+        <span className="text-sm font-bold text-amber-900">{tr("report.rank.third")}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-center gap-1">
       <span className="text-4xl font-bold font-mono text-muted-foreground">#{rank}</span>
-      <span className="text-sm text-muted-foreground">ترتيبك على اللوحة</span>
+      <span className="text-sm text-muted-foreground">{tr("report.rank.on")}</span>
     </div>
   );
 }
@@ -43,6 +46,8 @@ export default function ReportPage() {
   const [report, setReport] = useState<ReportData | null>(null);
   const [rank, setRank] = useState<number>(0);
   const [, setLocation] = useLocation();
+  const { language, isRTL } = useLanguage();
+  const tr = (key: string) => translate(key, language);
 
   useEffect(() => {
     const data = getLatestReport();
@@ -60,7 +65,10 @@ export default function ReportPage() {
   const isExcellent = report.masteryScore >= 80;
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b from-primary/10 via-background to-background p-4 flex items-center justify-center">
+    <div
+      className="min-h-[100dvh] bg-gradient-to-b from-primary/10 via-background to-background p-4 flex items-center justify-center"
+      dir={isRTL ? "rtl" : "ltr"}
+    >
       <Card className="w-full max-w-2xl shadow-xl border-primary/20 overflow-hidden">
         <div
           className={`h-32 ${isExcellent ? "bg-emerald-600" : "bg-primary"} flex items-center justify-center relative overflow-hidden`}
@@ -74,13 +82,12 @@ export default function ReportPage() {
 
         <CardHeader className="text-center pb-2">
           <CardTitle className="text-3xl font-extrabold mb-2">
-            مرحباً بك يا <span className="text-primary">{report.studentName}</span>!
+            {tr("report.welcome")} <span className="text-primary">{report.studentName}</span>!
           </CardTitle>
-          <p className="text-lg text-muted-foreground">لقد أكملت المغامرة التعليمية بنجاح.</p>
+          <p className="text-lg text-muted-foreground">{tr("report.completed")}</p>
         </CardHeader>
 
         <CardContent className="space-y-8 p-8">
-          {/* Mastery score ring + rank side by side */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
             <div className="relative w-44 h-44 flex items-center justify-center">
               <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
@@ -103,15 +110,15 @@ export default function ReportPage() {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-4xl font-bold font-mono">{report.masteryScore}%</span>
-                <span className="text-xs text-muted-foreground mt-1">نسبة الإتقان</span>
+                <span className="text-xs text-muted-foreground mt-1">{tr("report.mastery")}</span>
               </div>
             </div>
 
             {rank > 0 && (
               <div className="flex flex-col items-center gap-3 p-6 bg-muted/30 rounded-2xl border border-border min-w-[140px]">
-                <RankDisplay rank={rank} />
+                <RankDisplay rank={rank} language={language} />
                 <Badge variant="outline" className="text-xs">
-                  في لوحة النتائج
+                  {tr("report.rank.inBoard")}
                 </Badge>
               </div>
             )}
@@ -123,13 +130,13 @@ export default function ReportPage() {
                 {report.correctAnswers}{" "}
                 <span className="text-lg text-emerald-400">/ {report.totalScenes}</span>
               </div>
-              <div className="text-sm font-medium text-emerald-800">إجابات صحيحة من المرة الأولى</div>
+              <div className="text-sm font-medium text-emerald-800">{tr("report.correctAnswers")}</div>
             </div>
             <div className="bg-amber-50 p-4 rounded-xl border border-amber-100 text-center">
               <div className="text-3xl font-bold text-amber-600 mb-1 font-mono">
                 {report.totalScenes - report.correctAnswers}
               </div>
-              <div className="text-sm font-medium text-amber-800">مسارات تصحيحية للتعلم</div>
+              <div className="text-sm font-medium text-amber-800">{tr("report.correctivePaths")}</div>
             </div>
           </div>
 
@@ -138,7 +145,7 @@ export default function ReportPage() {
               <div className="space-y-3">
                 <h4 className="font-bold flex items-center gap-2 text-emerald-700">
                   <CheckCircle2 className="w-5 h-5" />
-                  مفاهيم أتقنتها:
+                  {tr("report.masteredConcepts")}
                 </h4>
                 <ul className="space-y-2">
                   {report.completedConcepts.map((c, i) => (
@@ -158,7 +165,7 @@ export default function ReportPage() {
               <div className="space-y-3">
                 <h4 className="font-bold flex items-center gap-2 text-amber-700">
                   <AlertTriangle className="w-5 h-5" />
-                  تحتاج إلى مراجعة:
+                  {tr("report.needsReview")}
                 </h4>
                 <ul className="space-y-2">
                   {report.weakConcepts.map((c, i) => (
@@ -180,13 +187,13 @@ export default function ReportPage() {
           <Link href="/scoreboard" className="w-full sm:w-auto">
             <Button size="lg" className="w-full gap-2">
               <Trophy className="w-4 h-4" />
-              عرض لوحة النتائج
+              {tr("report.viewScoreboard")}
             </Button>
           </Link>
           <Link href="/teacher" className="w-full sm:w-auto">
             <Button size="lg" variant="outline" className="w-full gap-2">
               <ArrowRight className="w-4 h-4" />
-              العودة للمعلم
+              {tr("report.backToTeacher")}
             </Button>
           </Link>
         </CardFooter>
