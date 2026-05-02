@@ -1,13 +1,18 @@
 import type { GeneratedStory } from "@workspace/api-client-react";
 
+export interface PersistedStory extends GeneratedStory {
+  id: string;
+  createdAt: string;
+}
+
 export interface ScoreEntry {
   studentName: string;
   storyTitle: string;
   correctAnswers: number;
   totalScenes: number;
   hintsUsed: number;
-  masteryScore: number; // percentage
-  completedAt: string; // ISO string
+  masteryScore: number;
+  completedAt: string;
 }
 
 export interface ReportData {
@@ -27,24 +32,28 @@ export const StorageKeys = {
   LATEST_REPORT: "storylearn_latestReport",
 };
 
-export const getStories = (): GeneratedStory[] => {
+export const getStories = (): PersistedStory[] => {
   const data = localStorage.getItem(StorageKeys.STORIES);
   return data ? JSON.parse(data) : [];
 };
 
-export const saveStory = (story: GeneratedStory) => {
+export const saveStory = (story: GeneratedStory): PersistedStory => {
   const stories = getStories();
-  const newStory = { ...story, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+  const newStory: PersistedStory = {
+    ...story,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
   localStorage.setItem(StorageKeys.STORIES, JSON.stringify([newStory, ...stories]));
   return newStory;
 };
 
-export const getActiveStory = (): GeneratedStory | null => {
+export const getActiveStory = (): PersistedStory | null => {
   const data = localStorage.getItem(StorageKeys.ACTIVE_STORY);
   return data ? JSON.parse(data) : null;
 };
 
-export const setActiveStory = (story: GeneratedStory) => {
+export const setActiveStory = (story: PersistedStory) => {
   localStorage.setItem(StorageKeys.ACTIVE_STORY, JSON.stringify(story));
 };
 
@@ -55,7 +64,20 @@ export const getScores = (): ScoreEntry[] => {
 
 export const saveScore = (score: ScoreEntry) => {
   const scores = getScores();
-  localStorage.setItem(StorageKeys.SCORES, JSON.stringify([...scores, score].sort((a, b) => b.masteryScore - a.masteryScore)));
+  localStorage.setItem(
+    StorageKeys.SCORES,
+    JSON.stringify(
+      [...scores, score].sort((a, b) => b.masteryScore - a.masteryScore),
+    ),
+  );
+};
+
+export const getStudentRank = (studentName: string, masteryScore: number): number => {
+  const scores = getScores();
+  const rank = scores.findIndex(
+    (s) => s.studentName === studentName && s.masteryScore === masteryScore,
+  );
+  return rank >= 0 ? rank + 1 : scores.length;
 };
 
 export const getLatestReport = (): ReportData | null => {

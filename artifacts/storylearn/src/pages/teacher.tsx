@@ -3,21 +3,30 @@ import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2 } from "lucide-react";
+import {
+  Plus, BookOpen, Trophy, ArrowRight, Play, Loader2, Sparkles, Share2, ImageOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
+} from "@/components/ui/form";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useGenerateStory } from "@workspace/api-client-react";
-import { getStories, saveStory, setActiveStory, getScores } from "@/lib/store";
-import type { GeneratedStory, StoryScene } from "@workspace/api-client-react";
-import ScoreboardTable from "./scoreboard"; // We'll export the table from there
+import { getStories, saveStory, setActiveStory, type PersistedStory } from "@/lib/store";
+import ScoreboardTable from "./scoreboard";
 
 const storyFormSchema = z.object({
   subject: z.string().min(2, "يرجى إدخال المادة"),
@@ -30,9 +39,9 @@ const storyFormSchema = z.object({
 type StoryFormValues = z.infer<typeof storyFormSchema>;
 
 export default function TeacherPortal() {
-  const [stories, setStories] = useState<GeneratedStory[]>([]);
+  const [stories, setStories] = useState<PersistedStory[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [previewStory, setPreviewStory] = useState<GeneratedStory | null>(null);
+  const [previewStory, setPreviewStory] = useState<PersistedStory | null>(null);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -57,8 +66,8 @@ export default function TeacherPortal() {
           title: "خطأ",
           description: "حدث خطأ أثناء توليد القصة",
         });
-      }
-    }
+      },
+    },
   });
 
   const form = useForm<StoryFormValues>({
@@ -76,8 +85,9 @@ export default function TeacherPortal() {
     generateMutation.mutate({ data });
   };
 
-  const handleShare = (story: GeneratedStory) => {
+  const handleShare = (story: PersistedStory) => {
     setActiveStory(story);
+    setIsDialogOpen(false);
     setLocation("/student");
   };
 
@@ -92,7 +102,10 @@ export default function TeacherPortal() {
             <h1 className="text-xl font-bold">بوابة المعلم</h1>
           </div>
           <Link href="/">
-            <Button variant="ghost" className="text-primary-foreground hover:bg-white/20 hover:text-white">
+            <Button
+              variant="ghost"
+              className="text-primary-foreground hover:bg-white/20 hover:text-white"
+            >
               <ArrowRight className="ml-2 w-4 h-4" />
               العودة للرئيسية
             </Button>
@@ -103,18 +116,24 @@ export default function TeacherPortal() {
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-3xl font-bold text-foreground">لوحة التحكم</h2>
-          
-          <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            setIsDialogOpen(open);
-            if (!open) setPreviewStory(null);
-          }}>
+
+          <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              setIsDialogOpen(open);
+              if (!open) setPreviewStory(null);
+            }}
+          >
             <DialogTrigger asChild>
               <Button size="lg" className="gap-2">
                 <Plus className="w-5 h-5" />
                 إنشاء قصة جديدة
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto" dir="rtl">
+            <DialogContent
+              className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto"
+              dir="rtl"
+            >
               <DialogHeader>
                 <DialogTitle className="text-2xl">توليد قصة تفاعلية جديدة</DialogTitle>
               </DialogHeader>
@@ -122,7 +141,9 @@ export default function TeacherPortal() {
               {previewStory ? (
                 <div className="space-y-6 py-4">
                   <div className="bg-muted p-6 rounded-lg border">
-                    <h3 className="text-xl font-bold text-primary mb-2">{previewStory.storyTitle}</h3>
+                    <h3 className="text-xl font-bold text-primary mb-2">
+                      {previewStory.storyTitle}
+                    </h3>
                     <p className="text-muted-foreground mb-4">{previewStory.storySummary}</p>
                     <div className="flex gap-2 mb-6">
                       <Badge variant="outline">{previewStory.subject}</Badge>
@@ -130,16 +151,34 @@ export default function TeacherPortal() {
                       <Badge variant="secondary">{previewStory.storyType}</Badge>
                     </div>
                     <div className="space-y-3">
-                      <h4 className="font-semibold">المشاهد ({previewStory.scenes.length}):</h4>
+                      <h4 className="font-semibold">
+                        المشاهد ({previewStory.scenes.length}):
+                      </h4>
                       {previewStory.scenes.map((scene, idx) => (
-                        <div key={idx} className="bg-background p-3 rounded border text-sm">
-                          <span className="font-bold">{scene.title}</span> - {scene.conceptTested}
+                        <div key={idx} className="bg-background rounded-lg border overflow-hidden">
+                          {scene.imageUrl ? (
+                            <img
+                              src={scene.imageUrl}
+                              alt={scene.title}
+                              className="w-full h-32 object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-20 bg-muted/50 flex items-center justify-center">
+                              <ImageOff className="w-6 h-6 text-muted-foreground/40" />
+                            </div>
+                          )}
+                          <div className="p-3 text-sm">
+                            <span className="font-bold text-primary">{scene.title}</span>
+                            <span className="text-muted-foreground"> — {scene.conceptTested}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
                   </div>
                   <div className="flex justify-end gap-3">
-                    <Button variant="outline" onClick={() => setIsDialogOpen(false)}>إغلاق</Button>
+                    <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      إغلاق
+                    </Button>
                     <Button onClick={() => handleShare(previewStory)} className="gap-2">
                       <Share2 className="w-4 h-4" />
                       مشاركة مع الطلاب
@@ -148,69 +187,144 @@ export default function TeacherPortal() {
                 </div>
               ) : (
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                  <form
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    className="space-y-4 py-4"
+                  >
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField control={form.control} name="subject" render={({ field }) => (
+                      <FormField
+                        control={form.control}
+                        name="subject"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>المادة</FormLabel>
+                            <FormControl>
+                              <Input placeholder="مثال: العلوم، الرياضيات..." {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="gradeLevel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>المرحلة الدراسية</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="اختر المرحلة" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {[
+                                  "الصف الأول",
+                                  "الصف الثاني",
+                                  "الصف الثالث",
+                                  "الصف الرابع",
+                                  "الصف الخامس",
+                                  "الصف السادس",
+                                  "الصف السابع",
+                                  "الصف الثامن",
+                                  "الصف التاسع",
+                                  "الصف العاشر",
+                                  "الصف الحادي عشر",
+                                  "الصف الثاني عشر",
+                                ].map((grade) => (
+                                  <SelectItem key={grade} value={grade}>
+                                    {grade}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="learningObjective"
+                      render={({ field }) => (
                         <FormItem>
-                          <FormLabel>المادة</FormLabel>
-                          <FormControl><Input placeholder="مثال: العلوم، الرياضيات..." {...field} /></FormControl>
+                          <FormLabel>الهدف التعليمي</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="ماذا سيتعلم الطالب من هذه القصة؟"
+                              {...field}
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
-                      )} />
-                      <FormField control={form.control} name="gradeLevel" render={({ field }) => (
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="storyType"
+                      render={({ field }) => (
                         <FormItem>
-                          <FormLabel>المرحلة الدراسية</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="اختر المرحلة" /></SelectTrigger></FormControl>
+                          <FormLabel>نوع القصة</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="اختر النوع" />
+                              </SelectTrigger>
+                            </FormControl>
                             <SelectContent>
-                              {["الصف الأول", "الصف الثاني", "الصف الثالث", "الصف الرابع", "الصف الخامس", "الصف السادس", "الصف السابع", "الصف الثامن", "الصف التاسع", "الصف العاشر", "الصف الحادي عشر", "الصف الثاني عشر"].map(grade => (
-                                <SelectItem key={grade} value={grade}>{grade}</SelectItem>
-                              ))}
+                              <SelectItem value="Fantasy">خيالي</SelectItem>
+                              <SelectItem value="Sci-Fi">خيال علمي</SelectItem>
+                              <SelectItem value="Crime">جريمة</SelectItem>
+                              <SelectItem value="Investigation">تحقيق</SelectItem>
+                              <SelectItem value="Dream World">عالم الأحلام</SelectItem>
+                              <SelectItem value="Anime">أنيمي</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
                         </FormItem>
-                      )} />
-                    </div>
+                      )}
+                    />
 
-                    <FormField control={form.control} name="learningObjective" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>الهدف التعليمي</FormLabel>
-                        <FormControl><Input placeholder="ماذا سيتعلم الطالب من هذه القصة؟" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-
-                    <FormField control={form.control} name="storyType" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>نوع القصة</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl><SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger></FormControl>
-                          <SelectContent>
-                            <SelectItem value="Fantasy">خيالي</SelectItem>
-                            <SelectItem value="Sci-Fi">خيال علمي</SelectItem>
-                            <SelectItem value="Crime">جريمة</SelectItem>
-                            <SelectItem value="Investigation">تحقيق</SelectItem>
-                            <SelectItem value="Dream World">عالم الأحلام</SelectItem>
-                            <SelectItem value="Anime">أنيمي</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-
-                    <FormField control={form.control} name="lessonContent" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>محتوى الدرس</FormLabel>
-                        <FormControl><Textarea className="min-h-[120px]" placeholder="اكتب المفاهيم، المعادلات، أو المعلومات التي يجب أن تتضمنها القصة..." {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                    <FormField
+                      control={form.control}
+                      name="lessonContent"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>محتوى الدرس</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              className="min-h-[120px]"
+                              placeholder="اكتب المفاهيم، المعادلات، أو المعلومات التي يجب أن تتضمنها القصة..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                     <div className="pt-4 flex justify-end">
-                      <Button type="submit" disabled={generateMutation.isPending} className="gap-2 w-full md:w-auto">
-                        {generateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                        {generateMutation.isPending ? "جاري التوليد..." : "توليد القصة التفاعلية"}
+                      <Button
+                        type="submit"
+                        disabled={generateMutation.isPending}
+                        className="gap-2 w-full md:w-auto"
+                      >
+                        {generateMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="w-4 h-4" />
+                        )}
+                        {generateMutation.isPending
+                          ? "جاري التوليد..."
+                          : "توليد القصة التفاعلية"}
                       </Button>
                     </div>
                   </form>
@@ -222,11 +336,17 @@ export default function TeacherPortal() {
 
         <Tabs defaultValue="stories" className="w-full">
           <TabsList className="w-full max-w-md mx-auto grid grid-cols-2 mb-8 bg-background border">
-            <TabsTrigger value="stories" className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="stories"
+              className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
               <BookOpen className="w-4 h-4 ml-2" />
               قصصي
             </TabsTrigger>
-            <TabsTrigger value="scoreboard" className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="scoreboard"
+              className="text-base py-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
               <Trophy className="w-4 h-4 ml-2" />
               لوحة النتائج
             </TabsTrigger>
@@ -236,21 +356,35 @@ export default function TeacherPortal() {
             {stories.length === 0 ? (
               <div className="text-center py-20 bg-background rounded-xl border border-dashed border-muted-foreground/30">
                 <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-                <h3 className="text-xl font-medium text-muted-foreground mb-2">لا توجد قصص بعد</h3>
-                <p className="text-sm text-muted-foreground max-w-md mx-auto">قم بإنشاء أول قصة تفاعلية لطلابك لبدء رحلة التعلم.</p>
+                <h3 className="text-xl font-medium text-muted-foreground mb-2">
+                  لا توجد قصص بعد
+                </h3>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  قم بإنشاء أول قصة تفاعلية لطلابك لبدء رحلة التعلم.
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {stories.map((story, i) => (
-                  <Card key={i} className="hover:shadow-md transition-shadow flex flex-col overflow-hidden group">
+                  <Card
+                    key={i}
+                    className="hover:shadow-md transition-shadow flex flex-col overflow-hidden group"
+                  >
                     <CardHeader className="bg-primary/5 pb-4 border-b">
                       <div className="flex justify-between items-start mb-2">
-                        <Badge variant="secondary" className="bg-secondary/20 text-secondary-foreground hover:bg-secondary/30">{story.storyType}</Badge>
+                        <Badge
+                          variant="secondary"
+                          className="bg-secondary/20 text-secondary-foreground hover:bg-secondary/30"
+                        >
+                          {story.storyType}
+                        </Badge>
                         <span className="text-xs text-muted-foreground">
-                          {new Date((story as any).createdAt || Date.now()).toLocaleDateString('ar-SA')}
+                          {new Date(story.createdAt).toLocaleDateString("ar-SA")}
                         </span>
                       </div>
-                      <CardTitle className="text-xl line-clamp-1 text-primary">{story.storyTitle}</CardTitle>
+                      <CardTitle className="text-xl line-clamp-1 text-primary">
+                        {story.storyTitle}
+                      </CardTitle>
                       <CardDescription className="line-clamp-2 mt-2">
                         {story.storySummary}
                       </CardDescription>
@@ -262,7 +396,10 @@ export default function TeacherPortal() {
                       </div>
                     </CardContent>
                     <CardFooter className="pt-0 pb-4 px-4 border-t bg-muted/10">
-                      <Button onClick={() => handleShare(story)} className="w-full gap-2 mt-4 group-hover:bg-primary">
+                      <Button
+                        onClick={() => handleShare(story)}
+                        className="w-full gap-2 mt-4 group-hover:bg-primary"
+                      >
                         <Play className="w-4 h-4" />
                         تشغيل للطلاب
                       </Button>
@@ -277,7 +414,9 @@ export default function TeacherPortal() {
             <Card>
               <CardHeader>
                 <CardTitle>نتائج الطلاب</CardTitle>
-                <CardDescription>تتبع أداء وتقدم طلابك في القصص التعليمية</CardDescription>
+                <CardDescription>
+                  تتبع أداء وتقدم طلابك في القصص التعليمية
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <ScoreboardTable />
