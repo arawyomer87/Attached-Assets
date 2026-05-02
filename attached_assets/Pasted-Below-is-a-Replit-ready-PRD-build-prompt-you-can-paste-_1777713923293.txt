@@ -1,0 +1,451 @@
+Below is a Replit-ready PRD / build prompt you can paste directly into Replit Agent.
+
+⸻
+
+PRD — StoryLearn AI Hackathon MVP
+
+1. Product Name
+
+StoryLearn AI
+
+2. Product Goal
+
+Build a simple educational web app that allows a teacher to generate a short interactive learning story from a lesson objective. The student then plays through the story by making choices. If the student chooses a wrong answer, the story does not stop; instead, it opens a corrective story path that teaches the concept naturally.
+
+This is a 3-hour hackathon MVP, so the app should focus on a clean demo flow, not a complete production system.
+
+⸻
+
+3. Core User Types
+
+Teacher
+
+The teacher creates a learning story by entering:
+
+* Subject
+* Grade level
+* Learning objective
+* Story type
+* Lesson content
+
+Student
+
+The student plays the generated story scene by scene, makes choices, and learns from correct and incorrect decisions.
+
+⸻
+
+4. Main MVP Flow
+
+Step 1 — Teacher Generates Story
+
+The teacher fills a simple form:
+
+Field	Type	Example
+Subject	Text input / dropdown	Science
+Grade Level	Text input / dropdown	Grade 5
+Learning Objective	Text input	Understand the water cycle
+Story Type	Dropdown	Adventure / Mystery / Fantasy / Sci-Fi
+Lesson Content	Text area	Water evaporates, condenses into clouds, then falls as rain
+
+The teacher clicks:
+
+Generate Interactive Story
+
+⸻
+
+Step 2 — AI Generates Story
+
+The app uses AI to generate a short interactive story with:
+
+* 3 main scenes
+* Each scene has:
+    * Scene title
+    * Scene description
+    * Character dialogue
+    * One question or decision
+    * Two answer choices
+    * Correct answer
+    * Correct path response
+    * Wrong path response
+    * Simple learning hint
+
+The generated story should be returned as structured JSON.
+
+⸻
+
+Step 3 — Student Plays Story
+
+After generation, show a Start Student Demo button.
+
+The student interface displays:
+
+* Scene title
+* Story text
+* Dialogue
+* Optional visual placeholder/card
+* Two answer buttons
+
+When the student selects an answer:
+
+If correct:
+
+Show a positive story continuation message, then move to the next scene.
+
+Example:
+
+Great choice! The sun’s heat turns water into vapor, and your cloud journey begins.
+
+If wrong:
+
+Do not say “Wrong answer.”
+
+Instead, show a corrective story path.
+
+Example:
+
+The little cloud pauses and takes you closer to the sea. You notice the sunlight warming the water until tiny invisible vapor rises upward.
+
+Then allow the student to continue.
+
+⸻
+
+Step 4 — Teacher Report
+
+At the end of the story, show a simple report:
+
+* Student completed the story
+* Number of correct choices
+* Number of hints/corrective paths used
+* Concepts understood
+* Concepts needing review
+* Mastery score percentage
+
+Example:
+
+Student Report
+Correct Answers: 2 / 3
+Corrective Paths Used: 1
+Mastery Score: 67%
+Strengths:
+- Understood evaporation
+Needs Review:
+- Needs more support with condensation
+
+⸻
+
+5. MVP Pages
+
+Page 1 — Teacher Story Generator
+
+Route: /
+
+Sections:
+
+1. Header
+    * Product name: StoryLearn AI
+    * Tagline: “Turn lessons into interactive learning adventures.”
+2. Teacher Form
+    * Subject
+    * Grade level
+    * Learning objective
+    * Story type
+    * Lesson content
+3. Generate button
+4. Generated story preview
+5. Start Student Demo button
+
+⸻
+
+Page 2 — Student Story Player
+
+Route: /student
+
+Sections:
+
+1. Story progress indicator
+    Example: Scene 1 of 3
+2. Scene card
+    * Title
+    * Description
+    * Dialogue
+    * Visual placeholder
+3. Decision question
+4. Two answer buttons
+5. Feedback/story continuation area
+6. Next scene button
+
+⸻
+
+Page 3 — Report
+
+Route: /report
+
+Sections:
+
+1. Completion message
+2. Student learning summary
+3. Correct answers
+4. Hints/corrective paths used
+5. Mastery score
+6. Strengths and needs review
+7. Back to Teacher button
+
+⸻
+
+6. Design Direction
+
+The UI should feel:
+
+* Simple
+* Educational
+* Friendly
+* Modern
+* Demo-ready
+
+Use cards, rounded corners, and clear spacing.
+
+Suggested visual style:
+
+* Soft background
+* Large story cards
+* Clear buttons
+* Progress indicator
+* Emoji/icons for quick visual appeal
+
+Example scene card visual:
+
+🌧️ Scene 1: The Little Drop Begins Its Journey
+
+Do not spend time generating real images. Use emoji, icons, gradients, or placeholders.
+
+⸻
+
+7. AI Story Generation Requirement
+
+Use an AI API if available. If API key is not configured, create a fallback sample story so the demo still works.
+
+AI Prompt
+
+Use this prompt when generating the story:
+
+You are an educational story designer.
+Create a short interactive learning story for students.
+Inputs:
+Subject: {subject}
+Grade Level: {gradeLevel}
+Learning Objective: {learningObjective}
+Story Type: {storyType}
+Lesson Content: {lessonContent}
+Generate exactly 3 scenes.
+Each scene must include:
+- title
+- description
+- dialogue
+- question
+- two choices
+- correctChoice
+- correctResponse
+- wrongResponse
+- hint
+- conceptTested
+Important:
+If the student chooses the wrong answer, do not say "wrong". Instead, create a corrective story path that helps the student understand the mistake inside the story.
+Return only valid JSON in this structure:
+{
+  "storyTitle": "",
+  "storySummary": "",
+  "scenes": [
+    {
+      "title": "",
+      "description": "",
+      "dialogue": "",
+      "question": "",
+      "choices": [
+        {
+          "id": "A",
+          "text": ""
+        },
+        {
+          "id": "B",
+          "text": ""
+        }
+      ],
+      "correctChoice": "A",
+      "correctResponse": "",
+      "wrongResponse": "",
+      "hint": "",
+      "conceptTested": ""
+    }
+  ]
+}
+
+⸻
+
+8. Fallback Sample Story
+
+If AI generation fails, use this sample story:
+
+{
+  "storyTitle": "The Adventure of Droppy the Water Drop",
+  "storySummary": "A small water drop travels through the water cycle and learns how evaporation, condensation, and precipitation work.",
+  "scenes": [
+    {
+      "title": "The Warm Ocean",
+      "description": "Droppy floats in the ocean while the sun shines brightly above.",
+      "dialogue": "Droppy asks: Why do I feel lighter when the sun gets hotter?",
+      "question": "What is happening to Droppy?",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Droppy is evaporating into water vapor"
+        },
+        {
+          "id": "B",
+          "text": "Droppy is sinking deeper into the ocean"
+        }
+      ],
+      "correctChoice": "A",
+      "correctResponse": "Droppy rises into the sky as invisible water vapor. The adventure begins!",
+      "wrongResponse": "Droppy dives down but notices the sun’s warmth pulling tiny drops upward. He realizes heat can turn water into vapor.",
+      "hint": "Heat from the sun causes evaporation.",
+      "conceptTested": "Evaporation"
+    },
+    {
+      "title": "The Cloud Castle",
+      "description": "Droppy reaches the cold sky and joins other tiny water droplets.",
+      "dialogue": "A cloud guardian says: What happens when water vapor cools down?",
+      "question": "What is this process called?",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Condensation"
+        },
+        {
+          "id": "B",
+          "text": "Melting"
+        }
+      ],
+      "correctChoice": "A",
+      "correctResponse": "Droppy joins other droplets and forms a fluffy cloud.",
+      "wrongResponse": "Droppy looks around and sees vapor turning back into tiny liquid drops. The guardian explains that this is condensation.",
+      "hint": "Cooling water vapor forms liquid droplets.",
+      "conceptTested": "Condensation"
+    },
+    {
+      "title": "The Rainfall Return",
+      "description": "The cloud becomes heavy, and Droppy prepares to return to Earth.",
+      "dialogue": "Droppy wonders: How do water drops return from clouds to the ground?",
+      "question": "What happens when clouds become heavy with water?",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Water falls as precipitation"
+        },
+        {
+          "id": "B",
+          "text": "Water disappears forever"
+        }
+      ],
+      "correctChoice": "A",
+      "correctResponse": "Droppy falls as rain and returns to the Earth, completing the water cycle.",
+      "wrongResponse": "Droppy waits, but the cloud grows heavier until drops begin falling as rain. He learns that water returns through precipitation.",
+      "hint": "Rain, snow, and hail are forms of precipitation.",
+      "conceptTested": "Precipitation"
+    }
+  ]
+}
+
+⸻
+
+9. Data to Track During Student Play
+
+Track simple state:
+
+{
+  currentSceneIndex: 0,
+  correctAnswers: 0,
+  wrongAnswers: 0,
+  hintsUsed: 0,
+  completedConcepts: [],
+  weakConcepts: []
+}
+
+When student answers correctly:
+
+* Add 1 to correctAnswers
+* Add conceptTested to completedConcepts
+
+When student answers incorrectly:
+
+* Add 1 to wrongAnswers
+* Add 1 to hintsUsed
+* Add conceptTested to weakConcepts
+
+⸻
+
+10. Report Logic
+
+Mastery score:
+
+(correctAnswers / totalScenes) * 100
+
+Report should display:
+
+Correct Answers: X / 3
+Corrective Paths Used: Y
+Mastery Score: Z%
+Strengths:
+- Concepts answered correctly
+Needs Review:
+- Concepts where the student entered the corrective path
+
+⸻
+
+11. Technical Recommendation
+
+Build using:
+
+* React frontend
+* Simple state management with React hooks
+* Replit backend if needed
+* OpenAI API integration if available
+* Local fallback JSON if API fails
+* No complex database required for MVP
+
+Do not build:
+
+* Full authentication unless very quick
+* Multi-teacher accounts
+* Real student profiles
+* Real image generation
+* Complex dashboards
+* Payment
+* Admin panel
+
+⸻
+
+12. Success Criteria
+
+The MVP is successful if the demo can show:
+
+1. Teacher enters lesson details
+2. AI generates a 3-scene interactive story
+3. Student plays the story
+4. Student makes at least one wrong choice
+5. The app responds with a corrective story path
+6. Student completes the story
+7. Teacher sees a simple learning report
+
+⸻
+
+13. Demo Script
+
+Use this in the hackathon presentation:
+
+A teacher wants to teach the water cycle. Instead of giving students a normal quiz, she enters the lesson objective into StoryLearn AI. The system turns it into a short interactive adventure. The student becomes part of the story and makes decisions. If the student chooses the wrong answer, the story does not punish them or stop. It adapts and guides them through a corrective path, helping them understand the concept through experience. At the end, the teacher receives a simple report showing what the student understood and what needs review.
+
+⸻
+
+14. Final Build Instruction for Replit
+
+Build a working web app for the PRD above. Prioritize the demo flow over production-level code. Make the UI polished and simple. Include a fallback sample story so the app works even without an AI API key.
