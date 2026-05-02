@@ -119,7 +119,7 @@ export default function TeacherPortal() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-muted/30">
+    <div className="min-h-[100dvh] bg-background">
       <header className="bg-primary text-primary-foreground border-b sticky top-0 z-10 shadow-sm">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">

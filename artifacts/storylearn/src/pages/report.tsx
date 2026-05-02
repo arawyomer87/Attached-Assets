@@ -60,7 +60,7 @@ export default function ReportPage() {
   const isExcellent = report.masteryScore >= 80;
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b from-primary/10 to-background p-4 flex items-center justify-center">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-primary/10 via-background to-background p-4 flex items-center justify-center">
       <Card className="w-full max-w-2xl shadow-xl border-primary/20 overflow-hidden">
         <div
           className={`h-32 ${isExcellent ? "bg-emerald-600" : "bg-primary"} flex items-center justify-center relative overflow-hidden`}

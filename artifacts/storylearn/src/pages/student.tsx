@@ -307,7 +307,7 @@ export default function StudentPortal() {
   const imageUrl = typeof currentImageState === "string" ? currentImageState : null;
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0d0a14] text-stone-100" dir="rtl">
+    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir="rtl">
       <AnimatePresence mode="wait">
         <motion.div
           key={`scene-${currentSceneIndex}`}
@@ -336,7 +336,7 @@ export default function StudentPortal() {
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.45)_100%)]" />
             </div>
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-950 via-purple-950 to-[#0d0a14]">
+            <div className="absolute inset-0 bg-gradient-to-br from-teal-950 via-[#0d2b27] to-[#0a1f1c]">
               <div className="absolute inset-0 flex items-center justify-center opacity-10">
                 <Sparkles className="w-48 h-48 text-amber-400" />
               </div>
@@ -559,7 +559,7 @@ function FollowupView({
     : "bg-amber-500/20 border-amber-400/40 text-amber-200";
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#0d0a14] text-stone-100" dir="rtl">
+    <div className="fixed inset-0 overflow-hidden bg-[#0a1f1c] text-stone-100" dir="rtl">
       <AnimatePresence mode="wait">
         <motion.div
           key={`fu-${kind}-${sceneIndex}`}
@@ -590,7 +590,7 @@ function FollowupView({
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.45)_100%)]" />
             </div>
           ) : (
-            <div className={`absolute inset-0 bg-gradient-to-br ${isSuccess ? "from-emerald-950 via-emerald-900 to-[#0d0a14]" : "from-amber-950 via-amber-900 to-[#0d0a14]"}`}>
+            <div className={`absolute inset-0 bg-gradient-to-br ${isSuccess ? "from-emerald-950 via-emerald-900 to-[#0a1f1c]" : "from-amber-950 via-amber-900 to-[#0a1f1c]"}`}>
               <div className="absolute inset-0 flex items-center justify-center opacity-10">
                 <Sparkles className="w-48 h-48 text-amber-400" />
               </div>

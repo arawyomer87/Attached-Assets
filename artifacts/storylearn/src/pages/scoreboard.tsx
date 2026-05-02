@@ -77,7 +77,7 @@ export default function ScoreboardTable() {
 export function ScoreboardPage() {
   return (
     <div className="min-h-[100dvh] bg-background">
-      <header className="bg-emerald-900 text-white border-b sticky top-0 z-10 shadow-md">
+      <header className="bg-primary text-primary-foreground border-b sticky top-0 z-10 shadow-md">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Trophy className="w-6 h-6 text-yellow-400" />
