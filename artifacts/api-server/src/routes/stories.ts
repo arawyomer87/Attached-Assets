@@ -74,7 +74,7 @@ const FALLBACK_STORY = {
   ],
 };
 
-function buildImagePrompt(sceneDescription: string, storyType: string): string {
+function buildImagePrompt(sceneDescription: string, storyType: string, dialogue?: string): string {
   const styleMap: Record<string, string> = {
     Fantasy: "cinematic fantasy concept art with vivid colors and magical atmosphere",
     "Sci-Fi": "cinematic science fiction concept art with vivid neon colors and futuristic setting",
@@ -87,9 +87,15 @@ function buildImagePrompt(sceneDescription: string, storyType: string): string {
     styleMap[storyType] ||
     "Western comic book art style with bold ink lines and dramatic shading, Marvel/DC inspired";
 
+  const dialogueLine = dialogue
+    ? `The main character is speaking. Include one large comic speech bubble with a tail in the lower-center area of the final panel. The bubble must be white with a thick black border, rounded corners, and completely empty inside (no text, no letters, no words — leave the interior blank white for text overlay).`
+    : `No speech bubbles or text in any panel.`;
+
   return `Create 3 sequential comic panels side by side in a 16:9 horizontal layout showing this scene: ${sceneDescription}.
 
 Art style: ${style}.
+
+${dialogueLine}
 
 STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 12):
 - Female characters MUST wear full hijab and abaya at all times
@@ -98,7 +104,7 @@ STRICT CONTENT RULES (Saudi conservative standards, suitable for children under 
 - NO violence, blood, or weapons of any kind
 - NO dark, scary, or disturbing themes
 - Bright, cheerful, educational atmosphere
-- No text or words inside the image panels
+- No written text or letters anywhere in the image
 - Each panel shows a different moment of the same scene in sequence`;
 }
 
@@ -195,10 +201,10 @@ async function generateSceneImage(
   req: { body: Record<string, string> },
   res: { json: (data: unknown) => void; status: (code: number) => { json: (data: unknown) => void } },
 ) {
-  const { sceneDescription, storyType } = req.body;
+  const { sceneDescription, storyType, dialogue } = req.body;
 
   try {
-    const imagePrompt = buildImagePrompt(sceneDescription, storyType);
+    const imagePrompt = buildImagePrompt(sceneDescription, storyType, dialogue || undefined);
     const imageBuffer = await generateImageBuffer(imagePrompt, "1536x1024");
     const imageUrl = `data:image/png;base64,${imageBuffer.toString("base64")}`;
     res.json({ imageUrl });

@@ -85,6 +85,12 @@ export const GenerateSceneImageBody = zod.object({
   storyType: zod
     .string()
     .describe("The genre of the story (used to pick the art style)"),
+  dialogue: zod
+    .string()
+    .optional()
+    .describe(
+      "Optional character dialogue to embed as a speech bubble in the generated image",
+    ),
 });
 
 export const GenerateSceneImageResponse = zod.object({

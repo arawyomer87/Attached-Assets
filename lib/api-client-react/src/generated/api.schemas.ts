@@ -77,6 +77,8 @@ export interface SceneImageBody {
   sceneDescription: string;
   /** The genre of the story (used to pick the art style) */
   storyType: string;
+  /** Optional character dialogue to embed as a speech bubble in the generated image */
+  dialogue?: string;
 }
 
 export interface SceneImageResponse {

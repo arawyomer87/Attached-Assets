@@ -47,6 +47,7 @@ export default function StudentPortal() {
           generateSceneImage({
             sceneDescription: scene.description,
             storyType: active.storyType,
+            dialogue: scene.dialogue || undefined,
           })
             .then((result) => {
               setSceneImages((prev) => ({ ...prev, [idx]: result.imageUrl }));
@@ -279,32 +280,44 @@ export default function StudentPortal() {
       <AnimatePresence mode="wait">
         <motion.div
           key={`scene-text-${currentSceneIndex}`}
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
-          className="absolute top-16 left-0 right-0 z-20 px-5 max-w-2xl mx-auto"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
+          className="absolute inset-0 z-20 pointer-events-none"
         >
-          <h3
-            className="text-2xl font-extrabold text-amber-400 mb-2 leading-snug"
-            style={{ textShadow: "0 2px 8px rgba(0,0,0,0.9), 0 0 24px rgba(0,0,0,0.6)" }}
-          >
-            {currentScene.title}
-          </h3>
-          <p
-            className="text-sm leading-relaxed text-stone-200 mb-3 line-clamp-3"
-            style={{ textShadow: "0 1px 6px rgba(0,0,0,0.9)" }}
-          >
-            {currentScene.description}
-          </p>
+          <div className="absolute top-[68px] left-4 right-4">
+            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest drop-shadow-[0_1px_6px_rgba(0,0,0,1)]">
+              {currentScene.title}
+            </span>
+          </div>
+
           {currentScene.dialogue && (
-            <div className="bg-black/30 backdrop-blur-sm border border-white/10 rounded-xl px-4 py-2.5 inline-block max-w-full">
-              <p
-                className="text-sm font-medium text-amber-200 italic leading-relaxed"
-                style={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}
+            <div className="absolute left-0 right-0 bottom-[340px] sm:bottom-[300px] md:bottom-[260px] flex justify-center px-4">
+              <div
+                className="relative max-w-sm w-full"
+                style={{ transform: "rotate(-1.2deg)" }}
               >
-                "{currentScene.dialogue}"
-              </p>
+                <div
+                  className="bg-white rounded-2xl px-5 py-3 shadow-[5px_5px_0px_rgba(0,0,0,0.85)]"
+                  style={{ border: "3px solid #1c1917" }}
+                >
+                  <p
+                    className="text-sm font-extrabold text-stone-900 text-center leading-relaxed line-clamp-3"
+                    dir="rtl"
+                  >
+                    &ldquo;{currentScene.dialogue}&rdquo;
+                  </p>
+                </div>
+                <div
+                  className="absolute left-1/2 -translate-x-1/2"
+                  style={{ bottom: "-20px", width: 0, height: 0, borderLeft: "14px solid transparent", borderRight: "14px solid transparent", borderTop: "20px solid #1c1917" }}
+                />
+                <div
+                  className="absolute left-1/2 -translate-x-1/2"
+                  style={{ bottom: "-14px", width: 0, height: 0, borderLeft: "11px solid transparent", borderRight: "11px solid transparent", borderTop: "15px solid white" }}
+                />
+              </div>
             </div>
           )}
         </motion.div>
