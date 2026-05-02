@@ -116,7 +116,15 @@ export default function TeacherPortal() {
         try {
           const storyWithImages = await loadSceneImages(data);
           setPreviewStory(storyWithImages);
-          await saveLessonMutation.mutateAsync({ data: storyWithImages });
+          try {
+            await saveLessonMutation.mutateAsync({ data: storyWithImages });
+          } catch {
+            toast({
+              variant: "destructive",
+              title: "تعذّر الحفظ",
+              description: "تم توليد القصة لكن فشل حفظها في قاعدة البيانات. يمكنك مشاركتها الآن أو المحاولة لاحقاً.",
+            });
+          }
         } finally {
           setIsSavingToDB(false);
         }
